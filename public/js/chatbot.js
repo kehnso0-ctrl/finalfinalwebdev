@@ -7,6 +7,8 @@
 (function () {
   const STORAGE_HISTORY_KEY = 'nexus_chat_history';
   const STORAGE_OPEN_KEY = 'nexus_chat_open';
+  const STORAGE_PANEL_POS_KEY = 'nexus_chat_panel_pos';
+  const STORAGE_FAB_POS_KEY = 'nexus_chat_fab_pos';
 
   const WELCOME_MESSAGE =
     "Hi! I'm the NexusArena Ticket & Event Assistant. Ask me about upcoming campus tournaments, hackathons, schedules, rules, squad ticket fees, or student discounts.";
@@ -73,6 +75,112 @@
         sessionStorage.setItem(STORAGE_OPEN_KEY, isOpen ? 'true' : 'false');
       } catch (e) {}
     }
+  }
+
+  function loadPosition(key) {
+    if (canUseSessionStorage()) {
+      try {
+        const raw = sessionStorage.getItem(key);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.left === 'number' && typeof parsed.top === 'number') {
+          return parsed;
+        }
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  function savePosition(key, pos) {
+    if (canUseSessionStorage()) {
+      try {
+        sessionStorage.setItem(key, JSON.stringify(pos));
+      } catch (e) {}
+    }
+  }
+
+  function clampPosition(left, top, width, height) {
+    const margin = 8;
+    const maxLeft = Math.max(margin, window.innerWidth - width - margin);
+    const maxTop = Math.max(margin, window.innerHeight - height - margin);
+    return {
+      left: Math.min(Math.max(margin, left), maxLeft),
+      top: Math.min(Math.max(margin, top), maxTop)
+    };
+  }
+
+  function applyPosition(el, pos) {
+    if (!el || !pos) return;
+    el.classList.add('is-moved');
+    const rect = el.getBoundingClientRect();
+    const width = rect.width || el.offsetWidth || 320;
+    const height = rect.height || el.offsetHeight || 48;
+    const clamped = clampPosition(pos.left, pos.top, width, height);
+    el.style.left = `${clamped.left}px`;
+    el.style.top = `${clamped.top}px`;
+  }
+
+  function makeDraggable(targetEl, handleEl, storageKey, options) {
+    if (!targetEl || !handleEl) return;
+    const opts = options || {};
+    let activePointerId = null;
+    let startX = 0;
+    let startY = 0;
+    let origLeft = 0;
+    let origTop = 0;
+    let hasMoved = false;
+
+    handleEl.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if (opts.ignoreInteractive && e.target.closest('button, a, input, select, textarea')) return;
+
+      const rect = targetEl.getBoundingClientRect();
+      activePointerId = e.pointerId;
+      startX = e.clientX;
+      startY = e.clientY;
+      origLeft = rect.left;
+      origTop = rect.top;
+      hasMoved = false;
+
+      if (handleEl.setPointerCapture) {
+        try {
+          handleEl.setPointerCapture(e.pointerId);
+        } catch (err) {}
+      }
+    });
+
+    handleEl.addEventListener('pointermove', (e) => {
+      if (activePointerId !== e.pointerId) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+
+      if (!hasMoved && Math.hypot(dx, dy) < 5) return;
+
+      if (!hasMoved) {
+        hasMoved = true;
+        targetEl.classList.add('is-moved', 'is-dragging');
+        if (opts.onDragStart) opts.onDragStart();
+      }
+
+      const rect = targetEl.getBoundingClientRect();
+      const clamped = clampPosition(origLeft + dx, origTop + dy, rect.width, rect.height);
+      targetEl.style.left = `${clamped.left}px`;
+      targetEl.style.top = `${clamped.top}px`;
+    });
+
+    function finishDrag(e) {
+      if (activePointerId !== e.pointerId) return;
+      activePointerId = null;
+      if (hasMoved) {
+        targetEl.classList.remove('is-dragging');
+        const rect = targetEl.getBoundingClientRect();
+        savePosition(storageKey, { left: Math.round(rect.left), top: Math.round(rect.top) });
+        if (opts.onDragEnd) opts.onDragEnd();
+      }
+    }
+
+    handleEl.addEventListener('pointerup', finishDrag);
+    handleEl.addEventListener('pointercancel', finishDrag);
   }
 
   function escapeHtml(text) {
@@ -200,10 +308,45 @@
 
     const toggleBtn = document.getElementById('nexusChatToggleBtn');
     const panel = document.getElementById('nexusChatPanel');
+    const header = panel.querySelector('.chatbot-header');
     const closeBtn = document.getElementById('nexusChatCloseBtn');
     const clearBtn = document.getElementById('nexusChatClearBtn');
     const form = document.getElementById('nexusChatForm');
     const input = document.getElementById('nexusChatInput');
+
+    let suppressNextFabClick = false;
+
+    const savedFabPos = loadPosition(STORAGE_FAB_POS_KEY);
+    if (savedFabPos) {
+      applyPosition(toggleBtn, savedFabPos);
+    }
+
+    makeDraggable(panel, header, STORAGE_PANEL_POS_KEY, {
+      ignoreInteractive: true
+    });
+
+    makeDraggable(toggleBtn, toggleBtn, STORAGE_FAB_POS_KEY, {
+      ignoreInteractive: false,
+      onDragStart: () => {
+        suppressNextFabClick = true;
+      },
+      onDragEnd: () => {
+        setTimeout(() => {
+          suppressNextFabClick = false;
+        }, 50);
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (toggleBtn.classList.contains('is-moved')) {
+        const rect = toggleBtn.getBoundingClientRect();
+        applyPosition(toggleBtn, { left: rect.left, top: rect.top });
+      }
+      if (panel.classList.contains('open') && panel.classList.contains('is-moved')) {
+        const rect = panel.getBoundingClientRect();
+        applyPosition(panel, { left: rect.left, top: rect.top });
+      }
+    });
 
     function setOpen(open) {
       saveOpenState(open);
@@ -211,6 +354,10 @@
       panel.setAttribute('aria-hidden', open ? 'false' : 'true');
       toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
       if (open) {
+        const savedPanelPos = loadPosition(STORAGE_PANEL_POS_KEY);
+        if (savedPanelPos) {
+          applyPosition(panel, savedPanelPos);
+        }
         scrollToBottom();
         setTimeout(() => {
           if (input) input.focus();
@@ -218,7 +365,12 @@
       }
     }
 
-    toggleBtn.addEventListener('click', () => {
+    toggleBtn.addEventListener('click', (e) => {
+      if (suppressNextFabClick) {
+        e.preventDefault();
+        suppressNextFabClick = false;
+        return;
+      }
       const currentlyOpen = panel.classList.contains('open');
       setOpen(!currentlyOpen);
     });

@@ -1219,6 +1219,21 @@ p {
   animation: modalPop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.chatbot-fab.is-moved {
+  right: auto;
+  bottom: auto;
+}
+
+.chatbot-fab.is-dragging {
+  cursor: grabbing;
+  transition: none;
+}
+
+.chatbot-panel.is-moved {
+  right: auto;
+  bottom: auto;
+}
+
 .chatbot-header {
   display: flex;
   align-items: center;
@@ -1228,6 +1243,13 @@ p {
   background-color: var(--bg-surface-elevated);
   border-bottom: 1px solid var(--border-subtle);
   flex-shrink: 0;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.chatbot-panel.is-dragging .chatbot-header {
+  cursor: grabbing;
 }
 
 .chatbot-header-info {
@@ -1488,6 +1510,10 @@ p {
     height: 44px;
     font-size: 0.825rem;
   }
+  .chatbot-fab.is-moved {
+    right: auto;
+    bottom: auto;
+  }
   .chatbot-panel {
     bottom: 4.5rem;
     right: 0.75rem;
@@ -1496,6 +1522,11 @@ p {
     max-width: none;
     height: 70vh;
     max-height: calc(100vh - 5.5rem);
+  }
+  .chatbot-panel.is-moved {
+    right: auto;
+    bottom: auto;
+    width: calc(100vw - 1.5rem);
   }
 }
 
