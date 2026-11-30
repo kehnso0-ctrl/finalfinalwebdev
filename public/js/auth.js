@@ -34,12 +34,14 @@ function initPasswordToggles() {
 
 // Safe navigation helper supporting both local file:// and web hosting with/without trailing slashes
 function safeNavigate(target) {
-  if (window.location.protocol === 'file:') {
-    window.location.href = target;
+  let dest = target;
+  if (window.location.protocol !== 'file:') {
+    dest = target.startsWith('/') ? target : ('/' + target);
+  }
+  if (typeof window.nexusNavigate === 'function') {
+    window.nexusNavigate(dest);
   } else {
-    // Check if target already has leading slash or if we should route from root
-    const cleanTarget = target.startsWith('/') ? target : ('/' + target);
-    window.location.href = cleanTarget;
+    window.location.href = dest;
   }
 }
 

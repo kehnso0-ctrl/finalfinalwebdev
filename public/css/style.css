@@ -160,6 +160,13 @@ p {
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border-subtle);
   z-index: 1000;
+  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.site-header.is-scrolled {
+  background: rgba(14, 14, 14, 0.96);
+  border-bottom-color: var(--border-medium);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
 }
 
 .header-inner {
@@ -251,12 +258,7 @@ p {
   color: var(--text-primary);
 }
 
-.nav-link.active {
-  color: var(--text-primary);
-  font-weight: 600;
-}
-
-.nav-link.active::after {
+.nav-link::after {
   content: '';
   position: absolute;
   bottom: -4px;
@@ -265,6 +267,24 @@ p {
   height: 2px;
   background-color: var(--accent-primary);
   border-radius: 1px;
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease;
+}
+
+.nav-link:hover::after {
+  transform: scaleX(1);
+  background-color: var(--accent-cyan);
+}
+
+.nav-link.active {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.nav-link.active::after {
+  transform: scaleX(1);
+  background-color: var(--accent-primary);
 }
 
 /* Zone 3: Primary Action / Auth Lockup */
@@ -1184,6 +1204,7 @@ p {
   white-space: nowrap;
   user-select: none;
   touch-action: none;
+  overflow: hidden;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
   transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s ease;
 }
@@ -1693,4 +1714,315 @@ p {
     width: calc(100vw - 1.5rem);
   }
 }
+
+/* ==========================================================================
+   Global Water Ripple, Page Transitions & Living UI Motion
+   ========================================================================== */
+.ripple-host {
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ripple-relative {
+  position: relative;
+}
+
+.water-ripple {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 4;
+  transform: translate(-50%, -50%) scale(0);
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0) 16%,
+    rgba(125, 211, 252, 0.28) 46%,
+    rgba(255, 255, 255, 0.52) 68%,
+    rgba(6, 182, 212, 0.34) 84%,
+    rgba(6, 182, 212, 0) 100%
+  );
+  box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.42), 0 0 14px rgba(6, 182, 212, 0.28);
+  mix-blend-mode: screen;
+  animation: waterRippleExpand 0.66s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.water-ripple::after {
+  content: '';
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.46);
+  animation: waterRippleInner 0.66s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes waterRippleExpand {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0);
+  }
+  65% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes waterRippleInner {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.3);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+
+.btn:active,
+.filter-tab:active,
+.counter-btn:active,
+.demo-account-pill:active,
+.chatbot-send-btn:active,
+.chatbot-quick-btn:active,
+.chatbot-icon-btn:active {
+  transform: scale(0.97);
+}
+
+/* Smooth Page Transitions */
+.main-content {
+  position: relative;
+  z-index: 1;
+  animation: pageEnterFade 0.46s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.main-content.is-leaving {
+  animation: none;
+  opacity: 0;
+  transform: translateY(-10px) scale(0.994);
+  transition: opacity 0.23s cubic-bezier(0.4, 0, 1, 1),
+              transform 0.23s cubic-bezier(0.4, 0, 1, 1);
+}
+
+.site-footer {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes pageEnterFade {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.page-transition-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 2500;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 20%, rgba(59, 130, 246, 0.14), rgba(17, 17, 17, 0.94) 68%);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  transition: opacity 0.24s ease;
+}
+
+.page-transition-curtain.is-active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.page-transition-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 2600;
+  pointer-events: none;
+  background: linear-gradient(90deg, var(--accent-primary), var(--accent-cyan), #7dd3fc);
+  box-shadow: 0 0 12px rgba(6, 182, 212, 0.65);
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+}
+
+.page-transition-bar.is-entering {
+  animation: pageEnterProgress 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.page-transition-bar.is-exiting {
+  opacity: 1;
+  transform: scaleX(0.88);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
+}
+
+@keyframes pageEnterProgress {
+  0% {
+    opacity: 1;
+    transform: scaleX(0.15);
+  }
+  65% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+/* Living Ambient Depth & Interactive Card Spotlight */
+.ambient-backdrop-glow {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.ambient-backdrop-glow::before,
+.ambient-backdrop-glow::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.42;
+}
+
+.ambient-backdrop-glow::before {
+  width: 520px;
+  height: 520px;
+  top: -160px;
+  left: -120px;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.16), transparent 70%);
+  animation: ambientOrbOne 18s ease-in-out infinite alternate;
+}
+
+.ambient-backdrop-glow::after {
+  width: 480px;
+  height: 480px;
+  bottom: -160px;
+  right: -100px;
+  background: radial-gradient(circle, rgba(6, 182, 212, 0.14), transparent 70%);
+  animation: ambientOrbTwo 22s ease-in-out infinite alternate;
+}
+
+@keyframes ambientOrbOne {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(8vw, 6vh, 0) scale(1.12); }
+}
+
+@keyframes ambientOrbTwo {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(-7vw, -8vh, 0) scale(1.1); }
+}
+
+/* Subtle Hero Image Motion */
+.hero-ambient-img {
+  animation: heroAmbientZoom 18s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes heroAmbientZoom {
+  0% { transform: scale(1); }
+  100% { transform: scale(1.055); }
+}
+
+/* Pointer-Tracking Spotlight Glow on Cards */
+.card {
+  position: relative;
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(59, 130, 246, 0.11),
+    rgba(6, 182, 212, 0.05) 35%,
+    transparent 65%
+  );
+  transition: opacity 0.25s ease;
+  z-index: 1;
+}
+
+.card:hover::before {
+  opacity: 1;
+}
+
+.card > * {
+  position: relative;
+  z-index: 2;
+}
+
+.card-interactive:hover {
+  background-color: var(--bg-card-hover);
+  border-color: rgba(59, 130, 246, 0.45);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(6, 182, 212, 0.12);
+  transform: translateY(-4px);
+}
+
+/* Scroll-Triggered Staggered Reveals */
+.reveal-item.reveal-pending {
+  opacity: 0;
+  transform: translateY(18px) scale(0.985);
+}
+
+.reveal-item.is-revealed {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.52s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
+              transform 0.52s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms);
+}
+
+/* Animated Timeline & Modal Spring */
+.timeline-item {
+  transition: transform 0.2s ease;
+}
+
+.timeline-item:hover {
+  transform: translateX(4px);
+}
+
+.timeline-item::before {
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.16);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.timeline-item:hover::before {
+  transform: scale(1.25);
+  box-shadow: 0 0 0 6px rgba(6, 182, 212, 0.24);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main-content,
+  .hero-ambient-img,
+  .ambient-backdrop-glow::before,
+  .ambient-backdrop-glow::after,
+  .page-transition-bar.is-entering,
+  .water-ripple,
+  .water-ripple::after {
+    animation: none !important;
+  }
+  .reveal-item.reveal-pending {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .main-content.is-leaving,
+  .page-transition-curtain {
+    transition: none !important;
+  }
+}
+
 
