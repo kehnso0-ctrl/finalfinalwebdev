@@ -227,7 +227,7 @@ const CAMPUS_EVENTS = [
     teamSizeMax: 6,
     slotsTotal: 12,
     slotsBooked: 9,
-    image: "/assets/images/hero_arena.jpg",
+    image: "/assets/images/hero_navy_esports_arena_1796009975609.jpg",
     shortDesc: "5v5 Summoner's Rift showdown across computer science, engineering, business, and arts faculties.",
     fullDesc: "Witness intense collegiate MOBA gameplay as cross-departmental squads fight for inter-college glory. Full tournament draft, stage projection, tournament admins, and post-game interview desk.",
     schedule: [
@@ -397,7 +397,7 @@ const CAMPUS_EVENTS = [
     teamSizeMax: 1,
     slotsTotal: 64,
     slotsBooked: 52,
-    image: "/assets/images/hero_arena.jpg",
+    image: "/assets/images/hero_navy_esports_arena_1796009975609.jpg",
     shortDesc: "1v1 double-elimination Smash Ultimate open tournament with 64-player bracket, CRT/low-lag monitors, and open friendlies.",
     fullDesc: "The biggest fighting game gathering on campus. 64 fighters enter, one champion leaves with the golden controller trophy. Casual setup stations available for non-tournament players all afternoon.",
     schedule: [

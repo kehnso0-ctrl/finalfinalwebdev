@@ -160,7 +160,8 @@ function createEventCardHTML(event) {
           alt="${event.title}" 
           class="event-image"
           loading="lazy"
-          onerror="this.src='/assets/images/hero_arena.jpg';"
+          referrerpolicy="no-referrer"
+          onerror="this.src='/assets/images/hero_navy_esports_arena_1796009975609.jpg';"
         />
         <div class="event-fee-badge ${isFree ? 'free' : ''}">${feeText}</div>
       </div>
