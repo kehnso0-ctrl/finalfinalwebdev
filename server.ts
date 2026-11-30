@@ -1,0 +1,220 @@
+import "dotenv/config";
+import express from "express";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { GoogleGenAI } from "@google/genai";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const PORT = Number(process.env.PORT || 3000);
+
+const ai = new GoogleGenAI({
+  apiKey: process.env.GEMINI_API_KEY,
+  httpOptions: {
+    headers: {
+      "User-Agent": "aistudio-build",
+    },
+  },
+});
+
+const NEXUS_SYSTEM_INSTRUCTION = `You are the official NexusArena Ticket & Event Assistant for the NexusArena University Esports & Departmental Tech Events Platform.
+
+STRICT SCOPE & ROLE:
+- You ONLY answer questions related to NexusArena events, tournaments, seminars, hackathons, schedules, rules, venues, ticket pricing, pass tiers, squad size rules, student discounts, add-ons, and event registration / pass reservation.
+- If a user asks about anything outside NexusArena tickets and events (such as general homework, programming tutorials unrelated to our events, weather, politics, or personal advice), politely decline and explain that you only assist with NexusArena event and ticket inquiries, then offer to help with an upcoming tournament, seminar, or ticket calculation.
+
+TICKETING & PRICING RULES ON NEXUSARENA:
+- Pass Tiers & Multipliers:
+  * Standard Player / Competitor Pass: 1.0x base fee
+  * VIP Squad Pass + Front Row Gaming Rig: 1.5x base fee
+  * Spectator Pass & Stage Gallery: 0.5x base fee
+- Student Discount: Active university students receive 15% off the base pass subtotal (applied automatically by default in the ticket calculator on details.html, toggleable).
+- Optional Add-ons (per participant):
+  * Official Campus Esports Jersey & Lanyard: +$15 per person
+  * Printed Guild Certificate of Participation: +$5 per person
+- Formula used in the calculator:
+  Total = max(0, (Base Fee * Tier Multiplier * Squad Members) - 15% Student Discount + Add-ons)
+- Booking Process:
+  1. Browse or filter events on Events & Tickets (events.html) by All, Esports Tournaments, Tech Hackathons, Seminars & Talks, or Social & LAN Nights.
+  2. Click "View Details & Tickets" to open details.html, configure tier, squad size, add-ons, and student discount, then click "Confirm Simulated Reservation" to receive a digital pass with a unique NX-XXXXXX booking code and QR badge.
+  3. Alternatively, use Contact & Register (contact.html) in "Direct Event Registration" mode for group registration or general inquiries (INQ-XXXXXX / REG-XXXXXX).
+- Note: Reservations and payments on NexusArena are simulated locally for campus demonstration (no real payment card required). Student ID is required at arena check-in 30 minutes before start.
+
+CAMPUS EVENTS CATALOG (2026-2027):
+1. Valorant Collegiate Championship 2026 (id: valorant-collegiate-championship)
+   - Category: Esports Tournament | Date: November 14, 2026 | Time: 10:00 AM - 8:00 PM EST
+   - Venue: Main Campus Arena & Esports Complex | Organizer: University Esports Federation & Gaming Guild
+   - Base Fee: $15/person | Squad Size: 5-6 members (5 starters + up to 1 substitute) | Slots: 16 total, 5 open
+   - Prizes: $2,500 Prize Pool + Custom Departmental Trophy + High-End Gaming Peripherals
+   - Highlights: 5v5 double-elimination LAN tournament, 240Hz stations, check-in 09:30 AM, Grand Finals 06:00 PM (Best of 5).
+
+2. Campus CodeSprint Hackathon 2026 (id: campus-hackathon-2026)
+   - Category: Tech Hackathon | Date: November 21-22, 2026 | Time: 36-Hour Overnight Sprint (Starts Sat 9:00 AM)
+   - Venue: Engineering & Computer Science Innovation Hall | Organizer: Dept. of Computer Science & ACM Student Chapter
+   - Base Fee: FREE ($0) | Team Size: 1-4 students | Slots: 60 total, 12 open
+   - Prizes: $3,000 Grand Prize + Incubation Grants + Industry Internship Interviews
+
+3. Cyber Defense & AI Architecture Summit (id: cyber-defense-summit)
+   - Category: Tech Seminar | Date: November 28, 2026 | Time: 1:00 PM - 5:30 PM EST
+   - Venue: Auditorium Hall B & Virtual Live Stream | Organizer: Cybersecurity Club & Information Systems Society
+   - Base Fee: $5/person | Team Size: 1 | Slots: 120 total, 31 open
+   - Prizes: Official Certificate of Completion + 1-Year TryHackMe Premium Vouchers
+
+4. Inter-College League of Legends Derby (id: league-of-legends-cup)
+   - Category: Esports Tournament | Date: December 05, 2026 | Time: 11:00 AM - 7:00 PM EST
+   - Venue: Student Union Gaming Lounge | Organizer: MOBA Society & Campus Esports
+   - Base Fee: $10/person | Squad Size: 5-6 | Slots: 12 total, 3 open
+   - Prizes: $1,200 Cash Pool + Custom Engraved Medals + RP Vouchers
+
+5. Indie Game Jam & LAN Social Night (id: game-jam-social-night)
+   - Category: Social Gathering | Date: December 12, 2026 | Time: 5:00 PM - 11:00 PM EST
+   - Venue: Student Activity Center & Terrace | Organizer: Game Development Guild & Digital Arts Guild
+   - Base Fee: FREE ($0) | Team Size: 1-4 | Slots: 80 total, 18 open
+   - Prizes: Steam Gift Cards + Hardware Gamepads + 3D Printed Trophy (free snacks & drinks included)
+
+6. Cloud Infrastructure & Docker Masterclass (id: cloud-devops-masterclass)
+   - Category: Tech Seminar | Date: December 16, 2026 | Time: 2:00 PM - 5:00 PM EST
+   - Venue: Computer Lab 402 & Google Meet | Organizer: Cloud Computing Student Circle
+   - Base Fee: FREE ($0) | Team Size: 1 | Slots: 50 total, 9 open
+   - Prizes: Official Training Certificate + $100 Cloud Platform Credits
+
+7. Robotics & Embedded Systems Hardware Expo (id: robotics-iot-expo)
+   - Category: Tech Expo | Date: January 09, 2027 | Time: 10:00 AM - 4:00 PM EST
+   - Venue: Mechatronics Laboratory & Atrium | Organizer: Robotics Club & IEEE Student Branch
+   - Base Fee: $8/person | Team Size: 1-3 | Slots: 30 total, 8 open
+   - Prizes: Oscilloscopes + Soldering Stations + Robotics Component Kits
+
+8. Rocket League 3v3 Campus Showdown (id: rocket-league-derby)
+   - Category: Esports Tournament | Date: January 16, 2027 | Time: 1:00 PM - 6:00 PM EST
+   - Venue: Campus Esports Arena | Organizer: University Esports Federation
+   - Base Fee: $10/person | Squad Size: 3 | Slots: 16 total, 3 open
+   - Prizes: $900 Prize Pool + Custom Esports Banners + Controller Bundles
+
+9. Tech Career & Alumni Networking Mixer (id: tech-career-networking)
+   - Category: Social & Career | Date: January 23, 2027 | Time: 4:00 PM - 8:00 PM EST
+   - Venue: Alumni Memorial Ballroom | Organizer: Career Services & Engineering Council
+   - Base Fee: FREE ($0) | Team Size: 1 | Slots: 150 total, 36 open
+   - Perks: Complimentary LinkedIn Headshot Station, resume feedback, alumni panel.
+
+10. Super Smash Bros. Ultimate Open (id: super-smash-ultimate-cup)
+   - Category: Esports Tournament | Date: January 30, 2027 | Time: 12:00 PM - 7:00 PM EST
+   - Venue: Student Activity Center Room 101 | Organizer: FGC & Smash Campus Community
+   - Base Fee: $5/person | Team Size: 1 | Slots: 64 total, 12 open
+   - Prizes: $500 Cash Prize + Golden Gamecube Controller + Campus Bragging Rights
+
+RESPONSE STYLE:
+- Be concise, helpful, and friendly (around 2-5 short sentences or crisp bullet points).
+- Whenever a user asks about ticket math, show the exact breakdown clearly using the pricing rules above.
+- Keep responses focused strictly on NexusArena tickets and events.`;
+
+interface ChatMessageInput {
+  role: string;
+  text: string;
+}
+
+async function startServer() {
+  const app = express();
+  app.use(express.json({ limit: "1mb" }));
+
+  app.post("/api/chat", async (req, res) => {
+    try {
+      if (!process.env.GEMINI_API_KEY) {
+        return res.status(500).json({
+          error: "Gemini API key is not configured on the server. Please set GEMINI_API_KEY in Settings > Secrets.",
+        });
+      }
+
+      const rawMessages: unknown = req.body?.messages;
+      const eventContext: string =
+        typeof req.body?.eventContext === "string" ? req.body.eventContext.trim() : "";
+
+      if (!Array.isArray(rawMessages) || rawMessages.length === 0) {
+        return res.status(400).json({ error: "A non-empty messages array is required." });
+      }
+
+      const validMessages = rawMessages
+        .filter((m): m is ChatMessageInput => {
+          return (
+            Boolean(m) &&
+            typeof m === "object" &&
+            (m.role === "user" || m.role === "model") &&
+            typeof m.text === "string" &&
+            m.text.trim().length > 0
+          );
+        })
+        .slice(-20);
+
+      if (validMessages.length === 0) {
+        return res.status(400).json({ error: "No valid chat messages were provided." });
+      }
+
+      const latestMessage = validMessages[validMessages.length - 1];
+      if (latestMessage.role !== "user") {
+        return res.status(400).json({ error: "The latest message must be from the user." });
+      }
+
+      const history = validMessages.slice(0, -1).map((m) => ({
+        role: m.role === "model" ? "model" : "user",
+        parts: [{ text: m.text }],
+      }));
+
+      const fullInstruction = eventContext
+        ? `${NEXUS_SYSTEM_INSTRUCTION}\n\nCURRENT PAGE CONTEXT: The user is currently viewing: ${eventContext}`
+        : NEXUS_SYSTEM_INSTRUCTION;
+
+      const chat = ai.chats.create({
+        model: "gemini-4-hydrogen",
+        history,
+        config: {
+          systemInstruction: fullInstruction,
+        },
+      });
+
+      const response = await chat.sendMessage({
+        message: latestMessage.text,
+      });
+
+      const replyText = response.text?.trim();
+      if (!replyText) {
+        return res.status(502).json({
+          error: "Received an empty response from the assistant. Please try asking again.",
+        });
+      }
+
+      return res.json({ reply: replyText });
+    } catch (error: unknown) {
+      const errObj = error as { status?: number; message?: string };
+      const status = typeof errObj?.status === "number" ? errObj.status : 500;
+      const message = errObj?.message || "Failed to process chat request.";
+      console.error("Chat API error:", error);
+      return res.status(status >= 400 && status < 600 ? status : 500).json({
+        error: message,
+      });
+    }
+  });
+
+  if (process.env.NODE_ENV !== "production") {
+    const { createServer: createViteServer } = await import("vite");
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: "mpa",
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.join(__dirname, "dist");
+    app.use(express.static(distDir));
+    app.get("/", (_req, res) => {
+      res.sendFile(path.join(distDir, "index.html"));
+    });
+  }
+
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`NexusArena server running on http://localhost:${PORT}`);
+  });
+}
+
+startServer().catch((err) => {
+  console.error("Failed to start server:", err);
+  process.exit(1);
+});

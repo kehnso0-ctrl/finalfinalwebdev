@@ -4,7 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --port=3000 --host=0.0.0.0",
+    "dev": "tsx server.ts",
+    "start": "node server.ts",
     "build": "vite build && mkdir -p dist/js dist/css && cp -r js/* dist/js/ && cp -r css/* dist/css/",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
