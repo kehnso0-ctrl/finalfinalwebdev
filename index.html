@@ -9,6 +9,7 @@
     <meta property="og:description" content="Campus event management, collegiate esports tournaments, and tech workshops with live ticket reservations." />
     <meta property="og:type" content="website" />
     <link rel="icon" type="image/png" href="/assets/aistudio/nexusarenalogo_6cfb3c5e.png" />
+    <script>try{if(localStorage.getItem('nexus_theme_mode')==='dark'){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark';}}catch(e){}</script>
     <link rel="stylesheet" href="css/style.css" />
   </head>
   <body>
@@ -61,7 +62,7 @@
       <section style="margin-bottom: 4rem;">
         <div class="container">
           <div class="card hero-banner-card" style="position: relative; overflow: hidden; border-radius: var(--radius-xl); border: 1px solid var(--border-medium); background-color: #0a172e;">
-            <div style="position: relative; min-height: 480px; display: flex; align-items: center;">
+            <div class="hero-banner-inner" style="position: relative; min-height: 480px; display: flex; align-items: center;">
               <img 
                 src="/assets/images/hero_navy_esports_arena_1796009975609.jpg" 
                 alt="Navy and white collegiate esports arena stage" 
@@ -140,7 +141,7 @@
             <a href="events.html" class="btn btn-outline btn-sm">View Full Catalog Events →</a>
           </div>
 
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem;">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 1.5rem;">
             <!-- Marquee Event 1 -->
             <article class="card card-interactive event-card">
               <div class="event-image-wrap">

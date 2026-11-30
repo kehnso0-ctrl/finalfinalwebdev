@@ -6,6 +6,7 @@
     <title>Contact & Registration | NexusArena</title>
     <meta name="description" content="Submit campus inquiries or directly register for upcoming collegiate esports tournaments and tech seminars." />
     <link rel="icon" type="image/png" href="/assets/aistudio/nexusarenalogo_6cfb3c5e.png" />
+    <script>try{if(localStorage.getItem('nexus_theme_mode')==='dark'){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark';}}catch(e){}</script>
     <link rel="stylesheet" href="css/style.css" />
   </head>
   <body>
@@ -66,7 +67,7 @@
         </div>
 
         <!-- 2-Column Grid: Left Contact Info, Right Interactive Form -->
-        <div style="display: grid; grid-template-columns: 1fr 1.6fr; gap: 2.5rem; align-items: start;">
+        <div class="contact-layout-grid" style="display: grid; grid-template-columns: 1fr 1.6fr; gap: 2.5rem; align-items: start;">
           <!-- Left: Contact Details & Office Hours -->
           <div>
             <div class="card card-body" style="margin-bottom: 1.5rem;">
@@ -132,7 +133,7 @@
               <!-- Submission Mode Selector -->
               <div class="form-group">
                 <label class="form-label">Submission Purpose</label>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                <div class="contact-mode-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
                   <label style="display: flex; align-items: center; gap: 0.5rem; background: var(--bg-surface-elevated); padding: 0.65rem 0.85rem; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); cursor: pointer; font-size: 0.85rem;">
                     <input type="radio" name="formMode" value="inquiry" checked style="accent-color: var(--accent-primary);" />
                     <span>General Campus Inquiry</span>

@@ -6,6 +6,7 @@
     <title>Campus Events & Tournaments | NexusArena</title>
     <meta name="description" content="Browse upcoming university esports tournaments, tech hackathons, and departmental seminars with live ticket reservation." />
     <link rel="icon" type="image/png" href="/assets/aistudio/nexusarenalogo_6cfb3c5e.png" />
+    <script>try{if(localStorage.getItem('nexus_theme_mode')==='dark'){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark';}}catch(e){}</script>
     <link rel="stylesheet" href="css/style.css" />
   </head>
   <body>
@@ -84,7 +85,7 @@
             </div>
 
             <!-- Search Bar & Sorting Controls -->
-            <div style="display: grid; grid-template-columns: 1fr auto; gap: 1rem; align-items: center;">
+            <div class="events-toolbar-grid" style="display: grid; grid-template-columns: 1fr auto; gap: 1rem; align-items: center;">
               <div class="input-wrapper">
                 <input 
                   type="search" 

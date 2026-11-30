@@ -47,19 +47,57 @@ function isLocalStorageAvailable() {
   }
 }
 
+let inMemoryThemeMode = 'light';
+
+// Theme Mode Persistence (Light Blue & White vs. Dark Navy)
+function getThemeMode() {
+  if (isLocalStorageAvailable()) {
+    try {
+      const saved = localStorage.getItem('nexus_theme_mode');
+      if (saved === 'dark' || saved === 'light') {
+        inMemoryThemeMode = saved;
+        return saved;
+      }
+    } catch (e) {}
+  }
+  return inMemoryThemeMode;
+}
+
+function applyThemeMode(mode) {
+  const isDark = mode === 'dark';
+  if (typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.classList.toggle('dark', isDark);
+    document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+  }
+  return isDark ? 'dark' : 'light';
+}
+
+function setThemeMode(mode) {
+  const normalized = mode === 'dark' ? 'dark' : 'light';
+  inMemoryThemeMode = normalized;
+  if (isLocalStorageAvailable()) {
+    try {
+      localStorage.setItem('nexus_theme_mode', normalized);
+    } catch (e) {}
+  }
+  return applyThemeMode(normalized);
+}
+
+applyThemeMode(getThemeMode());
+
 // Initialize Local User Accounts Storage
 function getRegisteredUsers() {
   if (isLocalStorageAvailable()) {
     try {
       const stored = localStorage.getItem('nexus_registered_users');
-      if (!stored) {
+      if (stored === null) {
         localStorage.setItem('nexus_registered_users', JSON.stringify(DEFAULT_SAMPLE_ACCOUNTS));
-        return DEFAULT_SAMPLE_ACCOUNTS;
+        return [...DEFAULT_SAMPLE_ACCOUNTS];
       }
       return JSON.parse(stored);
     } catch (e) {
       console.warn("Storage parse error, using default accounts:", e);
-      return DEFAULT_SAMPLE_ACCOUNTS;
+      return [...DEFAULT_SAMPLE_ACCOUNTS];
     }
   }
   return inMemoryUsers;
@@ -109,14 +147,52 @@ function setCurrentUser(user) {
   }
 }
 
-function logoutUser() {
+function logoutUser(options) {
   inMemoryCurrentUser = null;
   if (isLocalStorageAvailable()) {
     try {
       localStorage.removeItem('nexus_current_user');
     } catch (e) {}
   }
+  if (options && options.noReload) {
+    return true;
+  }
   window.location.reload();
+  return true;
+}
+
+function deleteCurrentAccount() {
+  const current = getCurrentUser();
+  if (!current) {
+    return { ok: false, reason: 'No signed-in account found.' };
+  }
+
+  const targetEmail = (current.email || '').toLowerCase();
+  const targetUsername = (current.username || '').toLowerCase();
+
+  inMemoryUsers = inMemoryUsers.filter(u => {
+    const emailMatch = targetEmail && (u.email || '').toLowerCase() === targetEmail;
+    const userMatch = targetUsername && (u.username || '').toLowerCase() === targetUsername;
+    return !emailMatch && !userMatch;
+  });
+
+  if (isLocalStorageAvailable()) {
+    try {
+      const users = getRegisteredUsers();
+      const updated = users.filter(u => {
+        const emailMatch = targetEmail && (u.email || '').toLowerCase() === targetEmail;
+        const userMatch = targetUsername && (u.username || '').toLowerCase() === targetUsername;
+        return !emailMatch && !userMatch;
+      });
+      localStorage.setItem('nexus_registered_users', JSON.stringify(updated));
+      localStorage.removeItem('nexus_current_user');
+    } catch (e) {
+      console.warn("Could not update localStorage during account deletion:", e);
+    }
+  }
+
+  inMemoryCurrentUser = null;
+  return { ok: true, deletedUser: current };
 }
 
 // Master Events Catalog
