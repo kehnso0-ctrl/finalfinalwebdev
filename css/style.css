@@ -1182,6 +1182,8 @@ p {
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+  user-select: none;
+  touch-action: none;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
   transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s ease;
 }
@@ -1212,6 +1214,18 @@ p {
   display: none;
   flex-direction: column;
   overflow: hidden;
+  will-change: transform, left, top, border-radius;
+}
+
+.chatbot-panel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 28% 22%, rgba(6, 182, 212, 0.24), transparent 55%),
+              radial-gradient(circle at 78% 82%, rgba(59, 130, 246, 0.22), transparent 55%);
+  opacity: 0;
+  transition: opacity 0.25s ease;
 }
 
 .chatbot-panel.open {
@@ -1224,14 +1238,164 @@ p {
   bottom: auto;
 }
 
-.chatbot-fab.is-dragging {
+.chatbot-fab.is-moved.is-dragging {
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  gap: 0;
+  justify-content: center;
+  border-radius: 999px;
   cursor: grabbing;
   transition: none;
+  animation: liquidCirclePulse 1.5s ease-in-out infinite;
+  box-shadow: 0 16px 38px rgba(6, 182, 212, 0.45), 0 0 0 2px rgba(6, 182, 212, 0.5);
+}
+
+.chatbot-fab.is-moved.is-dragging span {
+  display: none;
+}
+
+.chatbot-fab.is-snapping {
+  transition: left 0.44s cubic-bezier(0.22, 1.24, 0.36, 1),
+              top 0.44s cubic-bezier(0.22, 1.24, 0.36, 1),
+              background-color 0.2s ease,
+              box-shadow 0.35s ease;
+  animation: liquidFabSettle 0.46s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
 
 .chatbot-panel.is-moved {
   right: auto;
   bottom: auto;
+  animation: none;
+}
+
+.chatbot-drag-icon {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  pointer-events: none;
+  filter: drop-shadow(0 0 10px rgba(6, 182, 212, 0.72));
+}
+
+.chatbot-panel.is-moved.is-dragging {
+  width: 72px;
+  height: 72px;
+  min-width: 72px;
+  min-height: 72px;
+  border-radius: 36px;
+  background: radial-gradient(circle at 30% 28%, rgba(6, 182, 212, 0.34), rgba(15, 23, 42, 0.96) 72%);
+  border-color: rgba(6, 182, 212, 0.85);
+  box-shadow: 0 22px 55px rgba(6, 182, 212, 0.42),
+              0 0 0 2px rgba(59, 130, 246, 0.48),
+              inset 0 0 22px rgba(6, 182, 212, 0.28);
+  align-items: center;
+  justify-content: center;
+  cursor: grabbing;
+  animation: liquidCirclePulse 1.6s ease-in-out infinite;
+}
+
+.chatbot-panel.is-moved.is-dragging::after {
+  opacity: 1;
+}
+
+.chatbot-panel.is-moved.is-dragging .chatbot-header,
+.chatbot-panel.is-moved.is-dragging .chatbot-messages,
+.chatbot-panel.is-moved.is-dragging .chatbot-form {
+  display: none;
+}
+
+.chatbot-panel.is-moved.is-dragging .chatbot-drag-icon {
+  display: flex;
+  animation: chatIconPop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.chatbot-panel.is-snapping {
+  transition: left 0.44s cubic-bezier(0.22, 1.24, 0.36, 1),
+              top 0.44s cubic-bezier(0.22, 1.24, 0.36, 1),
+              width 0.44s cubic-bezier(0.22, 1.24, 0.36, 1),
+              height 0.44s cubic-bezier(0.22, 1.24, 0.36, 1),
+              border-radius 0.44s cubic-bezier(0.22, 1.24, 0.36, 1),
+              border-color 0.4s ease,
+              box-shadow 0.4s ease;
+  animation: liquidSuspendScale 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.chatbot-panel.is-snapping .chatbot-header,
+.chatbot-panel.is-snapping .chatbot-messages,
+.chatbot-panel.is-snapping .chatbot-form {
+  opacity: 0;
+  animation: chatContentReveal 0.24s ease 0.2s forwards;
+}
+
+.chatbot-corner-ghost {
+  position: fixed;
+  z-index: 1490;
+  border: 1.5px dashed rgba(6, 182, 212, 0.55);
+  background: rgba(6, 182, 212, 0.06);
+  border-radius: var(--radius-xl);
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.97);
+  transition: left 0.2s ease, top 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
+}
+
+.chatbot-corner-ghost.visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+@keyframes liquidCirclePulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes chatIconPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes chatContentReveal {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes liquidSuspendScale {
+  0% {
+    transform: scale(0.96);
+  }
+  55% {
+    transform: scale(1.02, 0.99);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes liquidFabSettle {
+  0% {
+    transform: scale(1.08);
+  }
+  60% {
+    transform: scale(0.96, 1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 .chatbot-header {

@@ -83,8 +83,11 @@
         const raw = sessionStorage.getItem(key);
         if (!raw) return null;
         const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.corner === 'string') {
+          return { corner: parsed.corner };
+        }
         if (parsed && typeof parsed.left === 'number' && typeof parsed.top === 'number') {
-          return parsed;
+          return { left: parsed.left, top: parsed.top };
         }
       } catch (e) {}
     }
@@ -109,47 +112,142 @@
     };
   }
 
-  function applyPosition(el, pos) {
-    if (!el || !pos) return;
+  function getElementDimensions(el, isPanel) {
+    if (!el.classList.contains('is-dragging') && !el.classList.contains('is-snapping')) {
+      const fallbackW = isPanel ? Math.min(390, window.innerWidth - 24) : 190;
+      const fallbackH = isPanel ? 540 : 48;
+      const width = el.offsetWidth || el.getBoundingClientRect().width || fallbackW;
+      const height = el.offsetHeight || el.getBoundingClientRect().height || fallbackH;
+      el._restoredDims = { width, height };
+      return el._restoredDims;
+    }
+    if (el._restoredDims) {
+      return el._restoredDims;
+    }
+    return {
+      width: isPanel ? Math.min(390, window.innerWidth - 24) : 190,
+      height: isPanel ? 540 : 48
+    };
+  }
+
+  function getCornerAnchors(width, height, isPanel) {
+    const isMobile = window.innerWidth <= 640;
+    const marginX = isMobile ? 12 : 24;
+    const topY = isMobile ? 80 : 88;
+    const bottomMargin = isPanel ? (isMobile ? 72 : 84) : (isMobile ? 16 : 24);
+
+    const tl = clampPosition(marginX, topY, width, height);
+    const tr = clampPosition(window.innerWidth - width - marginX, topY, width, height);
+    const bl = clampPosition(marginX, window.innerHeight - height - bottomMargin, width, height);
+    const br = clampPosition(
+      window.innerWidth - width - marginX,
+      window.innerHeight - height - bottomMargin,
+      width,
+      height
+    );
+
+    return {
+      'top-left': { key: 'top-left', left: Math.round(tl.left), top: Math.round(tl.top) },
+      'top-right': { key: 'top-right', left: Math.round(tr.left), top: Math.round(tr.top) },
+      'bottom-left': { key: 'bottom-left', left: Math.round(bl.left), top: Math.round(bl.top) },
+      'bottom-right': { key: 'bottom-right', left: Math.round(br.left), top: Math.round(br.top) }
+    };
+  }
+
+  function findNearestCornerFromCenter(cx, cy, width, height, isPanel) {
+    const anchors = getCornerAnchors(width, height, isPanel);
+    let best = anchors['bottom-right'];
+    let bestDist = Infinity;
+
+    Object.keys(anchors).forEach((key) => {
+      const anchor = anchors[key];
+      const ax = anchor.left + width / 2;
+      const ay = anchor.top + height / 2;
+      const dist = Math.hypot(cx - ax, cy - ay);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = anchor;
+      }
+    });
+
+    return best;
+  }
+
+  function applyCornerPosition(el, posOrCorner, isPanel, animate, dimsOverride) {
+    if (!el || !posOrCorner) return null;
+    const dims = dimsOverride || getElementDimensions(el, isPanel);
+    const anchors = getCornerAnchors(dims.width, dims.height, isPanel);
+    let target = null;
+
+    if (posOrCorner.corner && anchors[posOrCorner.corner]) {
+      target = anchors[posOrCorner.corner];
+    } else if (typeof posOrCorner.left === 'number' && typeof posOrCorner.top === 'number') {
+      target = findNearestCornerFromCenter(
+        posOrCorner.left + dims.width / 2,
+        posOrCorner.top + dims.height / 2,
+        dims.width,
+        dims.height,
+        isPanel
+      );
+    }
+
+    if (!target) return null;
+
+    if (el._snapTimer) {
+      clearTimeout(el._snapTimer);
+      el._snapTimer = null;
+    }
+
     el.classList.add('is-moved');
-    const rect = el.getBoundingClientRect();
-    const width = rect.width || el.offsetWidth || 320;
-    const height = rect.height || el.offsetHeight || 48;
-    const clamped = clampPosition(pos.left, pos.top, width, height);
-    el.style.left = `${clamped.left}px`;
-    el.style.top = `${clamped.top}px`;
+
+    if (animate) {
+      el.classList.add('is-snapping');
+      el.classList.remove('is-dragging');
+      el.style.left = `${target.left}px`;
+      el.style.top = `${target.top}px`;
+      el._snapTimer = setTimeout(() => {
+        el.classList.remove('is-snapping');
+        el._snapTimer = null;
+      }, 520);
+    } else {
+      el.classList.remove('is-snapping', 'is-dragging');
+      el.style.left = `${target.left}px`;
+      el.style.top = `${target.top}px`;
+    }
+
+    return target;
   }
 
   function makeDraggable(targetEl, handleEl, storageKey, options) {
     if (!targetEl || !handleEl) return;
     const opts = options || {};
+    const isPanel = Boolean(opts.isPanel);
+    const ghostEl = opts.ghostEl || null;
+    const circleSize = isPanel ? 72 : 52;
     let activePointerId = null;
     let startX = 0;
     let startY = 0;
-    let origLeft = 0;
-    let origTop = 0;
+    let baseDims = null;
     let hasMoved = false;
 
     handleEl.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
       if (opts.ignoreInteractive && e.target.closest('button, a, input, select, textarea')) return;
 
-      const rect = targetEl.getBoundingClientRect();
+      baseDims = getElementDimensions(targetEl, isPanel);
       activePointerId = e.pointerId;
       startX = e.clientX;
       startY = e.clientY;
-      origLeft = rect.left;
-      origTop = rect.top;
       hasMoved = false;
 
-      if (handleEl.setPointerCapture) {
+      if (targetEl.setPointerCapture) {
         try {
-          handleEl.setPointerCapture(e.pointerId);
+          targetEl.setPointerCapture(e.pointerId);
         } catch (err) {}
       }
     });
 
-    handleEl.addEventListener('pointermove', (e) => {
+    function onPointerMove(e) {
       if (activePointerId !== e.pointerId) return;
       const dx = e.clientX - startX;
       const dy = e.clientY - startY;
@@ -158,29 +256,80 @@
 
       if (!hasMoved) {
         hasMoved = true;
+        if (targetEl._snapTimer) {
+          clearTimeout(targetEl._snapTimer);
+          targetEl._snapTimer = null;
+        }
+        targetEl.classList.remove('is-snapping');
         targetEl.classList.add('is-moved', 'is-dragging');
         if (opts.onDragStart) opts.onDragStart();
       }
 
-      const rect = targetEl.getBoundingClientRect();
-      const clamped = clampPosition(origLeft + dx, origTop + dy, rect.width, rect.height);
+      const clamped = clampPosition(
+        e.clientX - circleSize / 2,
+        e.clientY - circleSize / 2,
+        circleSize,
+        circleSize
+      );
       targetEl.style.left = `${clamped.left}px`;
       targetEl.style.top = `${clamped.top}px`;
-    });
+
+      if (ghostEl && baseDims) {
+        const nearest = findNearestCornerFromCenter(
+          clamped.left + circleSize / 2,
+          clamped.top + circleSize / 2,
+          baseDims.width,
+          baseDims.height,
+          isPanel
+        );
+        ghostEl.style.left = `${nearest.left}px`;
+        ghostEl.style.top = `${nearest.top}px`;
+        ghostEl.style.width = `${baseDims.width}px`;
+        ghostEl.style.height = `${baseDims.height}px`;
+        ghostEl.classList.add('visible');
+      }
+    }
 
     function finishDrag(e) {
       if (activePointerId !== e.pointerId) return;
       activePointerId = null;
+
+      if (targetEl.releasePointerCapture) {
+        try {
+          if (targetEl.hasPointerCapture && targetEl.hasPointerCapture(e.pointerId)) {
+            targetEl.releasePointerCapture(e.pointerId);
+          }
+        } catch (err) {}
+      }
+
+      if (ghostEl) {
+        ghostEl.classList.remove('visible');
+      }
+
       if (hasMoved) {
-        targetEl.classList.remove('is-dragging');
-        const rect = targetEl.getBoundingClientRect();
-        savePosition(storageKey, { left: Math.round(rect.left), top: Math.round(rect.top) });
+        const parsedLeft = parseFloat(targetEl.style.left);
+        const parsedTop = parseFloat(targetEl.style.top);
+        const fallbackRect = targetEl.getBoundingClientRect();
+        const curLeft = Number.isFinite(parsedLeft) ? parsedLeft : fallbackRect.left;
+        const curTop = Number.isFinite(parsedTop) ? parsedTop : fallbackRect.top;
+        const dims = baseDims || getElementDimensions(targetEl, isPanel);
+
+        const nearest = findNearestCornerFromCenter(
+          curLeft + circleSize / 2,
+          curTop + circleSize / 2,
+          dims.width,
+          dims.height,
+          isPanel
+        );
+        applyCornerPosition(targetEl, { corner: nearest.key }, isPanel, true, dims);
+        savePosition(storageKey, { corner: nearest.key });
         if (opts.onDragEnd) opts.onDragEnd();
       }
     }
 
-    handleEl.addEventListener('pointerup', finishDrag);
-    handleEl.addEventListener('pointercancel', finishDrag);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', finishDrag);
+    window.addEventListener('pointercancel', finishDrag);
   }
 
   function escapeHtml(text) {
@@ -255,6 +404,8 @@
         <span>Event & Ticket Help</span>
       </button>
 
+      <div id="nexusCornerGhost" class="chatbot-corner-ghost" aria-hidden="true"></div>
+
       <section
         id="nexusChatPanel"
         class="chatbot-panel"
@@ -262,6 +413,12 @@
         aria-label="NexusArena Ticket and Event Assistant"
         aria-hidden="true"
       >
+        <div class="chatbot-drag-icon" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+        </div>
+
         <div class="chatbot-header">
           <div class="chatbot-header-info">
             <div class="chatbot-avatar">
@@ -308,6 +465,7 @@
 
     const toggleBtn = document.getElementById('nexusChatToggleBtn');
     const panel = document.getElementById('nexusChatPanel');
+    const cornerGhost = document.getElementById('nexusCornerGhost');
     const header = panel.querySelector('.chatbot-header');
     const closeBtn = document.getElementById('nexusChatCloseBtn');
     const clearBtn = document.getElementById('nexusChatClearBtn');
@@ -318,15 +476,18 @@
 
     const savedFabPos = loadPosition(STORAGE_FAB_POS_KEY);
     if (savedFabPos) {
-      applyPosition(toggleBtn, savedFabPos);
+      applyCornerPosition(toggleBtn, savedFabPos, false, false);
     }
 
     makeDraggable(panel, header, STORAGE_PANEL_POS_KEY, {
-      ignoreInteractive: true
+      ignoreInteractive: true,
+      isPanel: true,
+      ghostEl: cornerGhost
     });
 
     makeDraggable(toggleBtn, toggleBtn, STORAGE_FAB_POS_KEY, {
       ignoreInteractive: false,
+      isPanel: false,
       onDragStart: () => {
         suppressNextFabClick = true;
       },
@@ -338,13 +499,17 @@
     });
 
     window.addEventListener('resize', () => {
+      delete toggleBtn._restoredDims;
+      delete panel._restoredDims;
       if (toggleBtn.classList.contains('is-moved')) {
+        const savedFab = loadPosition(STORAGE_FAB_POS_KEY);
         const rect = toggleBtn.getBoundingClientRect();
-        applyPosition(toggleBtn, { left: rect.left, top: rect.top });
+        applyCornerPosition(toggleBtn, savedFab || { left: rect.left, top: rect.top }, false, false);
       }
       if (panel.classList.contains('open') && panel.classList.contains('is-moved')) {
+        const savedPanel = loadPosition(STORAGE_PANEL_POS_KEY);
         const rect = panel.getBoundingClientRect();
-        applyPosition(panel, { left: rect.left, top: rect.top });
+        applyCornerPosition(panel, savedPanel || { left: rect.left, top: rect.top }, true, false);
       }
     });
 
@@ -356,7 +521,7 @@
       if (open) {
         const savedPanelPos = loadPosition(STORAGE_PANEL_POS_KEY);
         if (savedPanelPos) {
-          applyPosition(panel, savedPanelPos);
+          applyCornerPosition(panel, savedPanelPos, true, false);
         }
         scrollToBottom();
         setTimeout(() => {
