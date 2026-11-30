@@ -33,9 +33,23 @@ function initPasswordToggles() {
 }
 
 // Safe navigation helper supporting both local file:// and web hosting with/without trailing slashes
+function getPostAuthDestination(defaultTarget) {
+  try {
+    const pending = sessionStorage.getItem('nexus_post_login_redirect');
+    if (pending) {
+      sessionStorage.removeItem('nexus_post_login_redirect');
+      const parsed = new URL(pending, window.location.href);
+      if (parsed.origin === window.location.origin) {
+        return parsed.href;
+      }
+    }
+  } catch (e) {}
+  return defaultTarget;
+}
+
 function safeNavigate(target) {
   let dest = target;
-  if (window.location.protocol !== 'file:') {
+  if (window.location.protocol !== 'file:' && !/^https?:\/\//i.test(target)) {
     dest = target.startsWith('/') ? target : ('/' + target);
   }
   if (typeof window.nexusNavigate === 'function') {
@@ -91,7 +105,7 @@ window.handleLoginSubmit = function(e) {
     if (typeof showToast === 'function') showToast(`Welcome back, ${matchedUser.fullName}!`, 'success');
 
     setTimeout(() => {
-      safeNavigate('events.html');
+      safeNavigate(getPostAuthDestination('events.html'));
     }, 1000);
     return true;
   } else {
@@ -273,7 +287,7 @@ function initSignUpForm() {
     showToast(`Account created successfully for ${newAccount.fullName}!`, 'success');
 
     setTimeout(() => {
-      safeNavigate('events.html');
+      safeNavigate(getPostAuthDestination('events.html'));
     }, 1200);
   });
 

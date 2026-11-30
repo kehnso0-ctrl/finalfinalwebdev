@@ -102,6 +102,19 @@ function initFormValidation() {
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
+    const selectedMode = document.querySelector('input[name="formMode"]:checked')?.value;
+    if (selectedMode === 'registration') {
+      const user = typeof window.requireAuthenticatedUser === 'function'
+        ? window.requireAuthenticatedUser('complete event registration')
+        : (typeof getCurrentUser === 'function' ? getCurrentUser() : null);
+      if (!user) {
+        if (typeof window.requireAuthenticatedUser !== 'function' && typeof showToast === 'function') {
+          showToast('Error: You need to log in first to complete event registration.', 'error');
+        }
+        return;
+      }
+    }
+
     let isValid = true;
 
     // Validate Name

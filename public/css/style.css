@@ -2465,7 +2465,7 @@ body.sidebar-open {
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.settings-item:hover:not(:disabled) {
+.settings-item:hover:not(:disabled):not(.is-locked) {
   background-color: var(--bg-surface-elevated);
   border-color: var(--border-subtle);
 }
@@ -2473,6 +2473,17 @@ body.sidebar-open {
 .settings-item:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+.settings-item.is-locked {
+  opacity: 0.65;
+  cursor: pointer;
+}
+
+.settings-item.is-locked:hover {
+  opacity: 0.9;
+  background-color: var(--bg-surface-elevated);
+  border-color: var(--border-subtle);
 }
 
 .settings-item-icon {

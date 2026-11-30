@@ -242,9 +242,19 @@ function initReservationModal() {
   if (!reserveBtn || !modal) return;
 
   reserveBtn.addEventListener('click', () => {
-    const user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
-    const attendeeName = user ? user.fullName : "Campus Guest Attendee";
-    const attendeeEmail = user ? user.email : "student@campus.edu";
+    const user = typeof window.requireAuthenticatedUser === 'function'
+      ? window.requireAuthenticatedUser('reserve event tickets')
+      : (typeof getCurrentUser === 'function' ? getCurrentUser() : null);
+
+    if (!user) {
+      if (typeof window.requireAuthenticatedUser !== 'function' && typeof showToast === 'function') {
+        showToast('Error: You need to log in first to reserve event tickets.', 'error');
+      }
+      return;
+    }
+
+    const attendeeName = user.fullName || user.username;
+    const attendeeEmail = user.email;
     const refCode = "NX-" + Math.floor(100000 + Math.random() * 900000);
 
     const totalStr = document.getElementById('calcFinalTotal')?.textContent || '$0.00';

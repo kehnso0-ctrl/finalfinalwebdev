@@ -18,6 +18,8 @@ document.addEventListener('DOMContentLoaded', () => {
   initNavigation();
   initSettingsMenu();
   initDeleteAccountModal();
+  initAuthRequiredModal();
+  initProtectedActionLinks();
   initAuthHeader();
   initFooterYear();
   initAmbientBackdrop();
@@ -374,7 +376,6 @@ function initSettingsMenu() {
 
   if (logoutBtn) {
     logoutBtn.addEventListener('click', () => {
-      if (logoutBtn.disabled) return;
       closeSettingsDropdown();
       handleSessionLogout();
     });
@@ -382,7 +383,6 @@ function initSettingsMenu() {
 
   if (deleteBtn) {
     deleteBtn.addEventListener('click', () => {
-      if (deleteBtn.disabled) return;
       closeSettingsDropdown();
       openDeleteAccountModal();
     });
@@ -418,8 +418,8 @@ function updateSettingsDropdownUI() {
   }
 
   const hasUser = Boolean(user);
-  if (logoutBtn) logoutBtn.disabled = !hasUser;
-  if (deleteBtn) deleteBtn.disabled = !hasUser;
+  if (logoutBtn) logoutBtn.classList.toggle('is-locked', !hasUser);
+  if (deleteBtn) deleteBtn.classList.toggle('is-locked', !hasUser);
   if (logoutDesc) logoutDesc.textContent = hasUser ? 'End current session' : 'Sign in required';
   if (deleteDesc) deleteDesc.textContent = hasUser ? 'Simulated local removal' : 'Sign in required';
 }
@@ -498,11 +498,8 @@ function initDeleteAccountModal() {
 }
 
 function openDeleteAccountModal() {
-  const user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
-  if (!user) {
-    showToast('Sign in first to delete a simulated account.', 'info');
-    return;
-  }
+  const user = requireAuthenticatedUser('delete your simulated account');
+  if (!user) return;
 
   const modal = document.getElementById('deleteAccountModal');
   const infoBox = document.getElementById('deleteModalAccountInfo');
@@ -519,6 +516,11 @@ function openDeleteAccountModal() {
 }
 
 function handleSessionLogout() {
+  const user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
+  if (!user) {
+    requireAuthenticatedUser('log out of an account');
+    return;
+  }
   if (typeof logoutUser === 'function') {
     logoutUser({ noReload: true });
   }
@@ -530,6 +532,150 @@ function handleSessionLogout() {
     window.refreshNexusSessionUI();
   }
   showToast('You have been logged out.', 'info');
+}
+
+// Reusable Sign-In Required Error Modal & Guard
+function initAuthRequiredModal() {
+  if (document.getElementById('authRequiredModal')) return;
+
+  const modal = document.createElement('div');
+  modal.id = 'authRequiredModal';
+  modal.className = 'modal-backdrop';
+  modal.setAttribute('role', 'alertdialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.setAttribute('aria-labelledby', 'authRequiredModalTitle');
+
+  modal.innerHTML = `
+    <div class="modal-card" style="max-width: 460px;">
+      <div class="modal-header">
+        <h3 id="authRequiredModalTitle" style="font-size: 1.15rem; color: var(--text-primary); display: flex; align-items: center; gap: 0.55rem;">
+          <span style="color: var(--accent-rose); display: inline-flex;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+          </span>
+          Sign In Required
+        </h3>
+        <button type="button" id="closeAuthRequiredModalBtn" aria-label="Close error dialog" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.5rem; line-height: 1; min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center;">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-error" style="margin-bottom: 1rem;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0; margin-top: 2px;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+          <div>
+            <strong>Account Needed</strong>
+            <div id="authRequiredMessage" style="font-size: 0.875rem; margin-top: 2px;">You need to log in first before completing this action.</div>
+          </div>
+        </div>
+        <p style="font-size: 0.9rem; line-height: 1.6; color: var(--text-secondary); margin: 0;">
+          Please sign in with your NexusArena student account or create a free campus account to reserve passes, register squads, and manage your account.
+        </p>
+      </div>
+      <div class="modal-footer" style="flex-wrap: wrap;">
+        <button type="button" id="cancelAuthRequiredBtn" class="btn btn-secondary btn-sm">Close</button>
+        <button type="button" id="authModalSignupBtn" class="btn btn-outline btn-sm">Create Account</button>
+        <button type="button" id="authModalLoginBtn" class="btn btn-primary btn-sm">Sign In Now &rarr;</button>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+
+  const closeBtn = document.getElementById('closeAuthRequiredModalBtn');
+  const cancelBtn = document.getElementById('cancelAuthRequiredBtn');
+  const loginBtn = document.getElementById('authModalLoginBtn');
+  const signupBtn = document.getElementById('authModalSignupBtn');
+
+  function closeModal() {
+    modal.classList.remove('open');
+  }
+
+  function rememberReturnTarget() {
+    try {
+      const pageFile = window.location.pathname.split('/').pop() || 'index.html';
+      if (pageFile !== 'login.html' && pageFile !== 'signup.html' && pageFile !== 'forgot-password.html') {
+        sessionStorage.setItem('nexus_post_login_redirect', window.location.href);
+      }
+    } catch (e) {}
+  }
+
+  closeBtn.addEventListener('click', closeModal);
+  cancelBtn.addEventListener('click', closeModal);
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) closeModal();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal.classList.contains('open')) {
+      closeModal();
+    }
+  });
+
+  loginBtn.addEventListener('click', () => {
+    rememberReturnTarget();
+    closeModal();
+    if (typeof window.nexusNavigate === 'function') {
+      window.nexusNavigate('login.html');
+    } else {
+      window.location.href = 'login.html';
+    }
+  });
+
+  signupBtn.addEventListener('click', () => {
+    rememberReturnTarget();
+    closeModal();
+    if (typeof window.nexusNavigate === 'function') {
+      window.nexusNavigate('signup.html');
+    } else {
+      window.location.href = 'signup.html';
+    }
+  });
+}
+
+function openAuthRequiredModal(actionDescription) {
+  initAuthRequiredModal();
+  const modal = document.getElementById('authRequiredModal');
+  const msgEl = document.getElementById('authRequiredMessage');
+  if (!modal || !msgEl) return;
+
+  const suffix = actionDescription ? ` to ${actionDescription}` : '';
+  const fullMessage = `You need to log in first${suffix}.`;
+  msgEl.textContent = fullMessage;
+
+  closeSettingsDropdown();
+  if (typeof window.closeMobileSidebar === 'function') {
+    window.closeMobileSidebar();
+  }
+
+  modal.classList.add('open');
+  const loginBtn = document.getElementById('authModalLoginBtn');
+  if (loginBtn) loginBtn.focus();
+}
+
+function requireAuthenticatedUser(actionDescription) {
+  const user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
+  if (user) return user;
+
+  const suffix = actionDescription ? ` to ${actionDescription}` : '';
+  showToast(`Error: You need to log in first${suffix}.`, 'error');
+  openAuthRequiredModal(actionDescription);
+  return null;
+}
+
+window.openAuthRequiredModal = openAuthRequiredModal;
+window.requireAuthenticatedUser = requireAuthenticatedUser;
+
+function initProtectedActionLinks() {
+  document.querySelectorAll('.event-footer a[href*="details.html"]').forEach((link) => {
+    const text = (link.textContent || '').toLowerCase();
+    if (!text.includes('reserve')) return;
+
+    link.addEventListener('click', (e) => {
+      const user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
+      if (!user) {
+        e.preventDefault();
+        e.stopPropagation();
+        requireAuthenticatedUser('reserve event passes');
+      }
+    });
+  });
 }
 
 // Display Authenticated User State in the Top Bar Contract
