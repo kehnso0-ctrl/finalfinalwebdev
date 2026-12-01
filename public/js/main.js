@@ -874,8 +874,21 @@ function initPageTransitions() {
     curtain.id = 'nexusPageCurtain';
     curtain.className = 'page-transition-curtain';
     curtain.setAttribute('aria-hidden', 'true');
+    curtain.innerHTML = `
+      <div id="nexusPageRipple" class="page-transition-ripple"></div>
+      <div id="nexusPageRippleRing" class="page-transition-ripple-ring"></div>
+      <div class="page-transition-logo-wrap">
+        <div class="page-transition-logo-badge">
+          <img src="/assets/aistudio/nexusarenalogo_6cfb3c5e.png" alt="NexusArena" />
+        </div>
+        <div class="page-transition-logo-label">NexusArena</div>
+      </div>
+    `;
     document.body.appendChild(curtain);
   }
+
+  const rippleEl = document.getElementById('nexusPageRipple');
+  const ringEl = document.getElementById('nexusPageRippleRing');
 
   let bar = document.getElementById('nexusPageBar');
   if (!bar) {
@@ -889,17 +902,69 @@ function initPageTransitions() {
     }, 600);
   }
 
+  function sizeRipple(originX, originY) {
+    const vw = window.innerWidth || 1024;
+    const vh = window.innerHeight || 768;
+    const x = typeof originX === 'number' && Number.isFinite(originX) ? originX : vw / 2;
+    const y = typeof originY === 'number' && Number.isFinite(originY) ? originY : vh / 2;
+    const maxDist = Math.hypot(Math.max(x, vw - x), Math.max(y, vh - y));
+    const diameter = Math.ceil(maxDist * 2.15);
+
+    if (rippleEl) {
+      rippleEl.style.left = `${x}px`;
+      rippleEl.style.top = `${y}px`;
+      rippleEl.style.width = `${diameter}px`;
+      rippleEl.style.height = `${diameter}px`;
+    }
+    if (ringEl) {
+      ringEl.style.left = `${x}px`;
+      ringEl.style.top = `${y}px`;
+      ringEl.style.width = `${diameter}px`;
+      ringEl.style.height = `${diameter}px`;
+    }
+  }
+
   let isNavigating = false;
+  let navTimer = null;
 
   function resetTransitionState() {
     isNavigating = false;
+    if (navTimer) {
+      clearTimeout(navTimer);
+      navTimer = null;
+    }
+    document.documentElement.classList.remove('nexus-entering');
     const main = document.querySelector('.main-content');
     if (main) main.classList.remove('is-leaving');
-    curtain.classList.remove('is-active');
+    curtain.classList.remove('is-active', 'is-revealing', 'is-done');
     bar.classList.remove('is-exiting');
   }
 
-  window.nexusNavigate = function (targetUrl) {
+  // Smooth arrival reveal when arriving from another page's ripple + bobbing logo transition
+  let wasTransitioning = false;
+  try {
+    if (sessionStorage.getItem('nexus_page_transition') === '1') {
+      wasTransitioning = true;
+      sessionStorage.removeItem('nexus_page_transition');
+    }
+  } catch (e) {}
+
+  if (wasTransitioning && !prefersReducedMotion()) {
+    sizeRipple(window.innerWidth / 2, window.innerHeight / 2);
+    curtain.classList.add('is-revealing');
+    document.documentElement.classList.remove('nexus-entering');
+
+    setTimeout(() => {
+      curtain.classList.add('is-done');
+      setTimeout(() => {
+        curtain.classList.remove('is-revealing', 'is-done');
+      }, 360);
+    }, 220);
+  } else {
+    document.documentElement.classList.remove('nexus-entering');
+  }
+
+  window.nexusNavigate = function (targetUrl, origin) {
     if (!targetUrl || isNavigating) return;
     if (prefersReducedMotion()) {
       window.location.href = targetUrl;
@@ -907,18 +972,32 @@ function initPageTransitions() {
     }
 
     isNavigating = true;
-    const mobileNav = document.getElementById('mobileNav');
-    if (mobileNav) mobileNav.classList.remove('open');
+    closeSettingsDropdown();
+    if (typeof window.closeMobileSidebar === 'function') {
+      window.closeMobileSidebar();
+    } else {
+      const mobileNav = document.getElementById('mobileNav');
+      if (mobileNav) mobileNav.classList.remove('open');
+    }
+
+    sizeRipple(origin && origin.x, origin && origin.y);
 
     const main = document.querySelector('.main-content');
     if (main) main.classList.add('is-leaving');
+    curtain.classList.remove('is-revealing', 'is-done');
+    // Force reflow so ripple animation always restarts cleanly
+    void curtain.offsetWidth;
     curtain.classList.add('is-active');
     bar.classList.remove('is-entering');
     bar.classList.add('is-exiting');
 
-    setTimeout(() => {
+    try {
+      sessionStorage.setItem('nexus_page_transition', '1');
+    } catch (e) {}
+
+    navTimer = setTimeout(() => {
       window.location.href = targetUrl;
-    }, 230);
+    }, 680);
   };
 
   document.addEventListener('click', (e) => {
@@ -954,7 +1033,10 @@ function initPageTransitions() {
     if (sameDocument && resolvedUrl.hash) return;
 
     e.preventDefault();
-    window.nexusNavigate(resolvedUrl.href);
+    const rect = link.getBoundingClientRect();
+    const clickX = e.clientX || (rect.left + rect.width / 2);
+    const clickY = e.clientY || (rect.top + rect.height / 2);
+    window.nexusNavigate(resolvedUrl.href, { x: clickX, y: clickY });
   });
 
   window.addEventListener('pageshow', resetTransitionState);
