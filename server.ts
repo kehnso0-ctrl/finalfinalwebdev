@@ -163,30 +163,60 @@ async function startServer() {
         ? `${NEXUS_SYSTEM_INSTRUCTION}\n\nCURRENT PAGE CONTEXT: The user is currently viewing: ${eventContext}`
         : NEXUS_SYSTEM_INSTRUCTION;
 
-      const chat = ai.chats.create({
-        model: "gemini-4-hydrogen",
-        history,
-        config: {
-          systemInstruction: fullInstruction,
-        },
-      });
+      let lastError: unknown = null;
+      const maxAttempts = 3;
 
-      const response = await chat.sendMessage({
-        message: latestMessage.text,
-      });
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        try {
+          const chat = ai.chats.create({
+            model: "gemini-4-hydrogen",
+            history,
+            config: {
+              systemInstruction: fullInstruction,
+            },
+          });
 
-      const replyText = response.text?.trim();
-      if (!replyText) {
-        return res.status(502).json({
-          error: "Received an empty response from the assistant. Please try asking again.",
-        });
+          const response = await chat.sendMessage({
+            message: latestMessage.text,
+          });
+
+          const replyText = response.text?.trim();
+          if (!replyText) {
+            return res.status(502).json({
+              error: "Received an empty response from the assistant. Please try asking again.",
+            });
+          }
+
+          return res.json({ reply: replyText });
+        } catch (attemptError: unknown) {
+          lastError = attemptError;
+          const errStatus = (attemptError as { status?: number })?.status;
+          const retryable = errStatus === 429 || errStatus === 500 || errStatus === 502 || errStatus === 503 || errStatus === 504;
+          if (attempt < maxAttempts && retryable) {
+            await new Promise((r) => setTimeout(r, 500 * attempt));
+            continue;
+          }
+          break;
+        }
       }
 
-      return res.json({ reply: replyText });
+      throw lastError;
     } catch (error: unknown) {
       const errObj = error as { status?: number; message?: string };
-      const status = typeof errObj?.status === "number" ? errObj.status : 500;
-      const message = errObj?.message || "Failed to process chat request.";
+      let status = typeof errObj?.status === "number" ? errObj.status : 500;
+      let message = errObj?.message || "Failed to process chat request.";
+      try {
+        const parsed = JSON.parse(message);
+        if (parsed?.error?.message) message = String(parsed.error.message);
+        if (typeof parsed?.error?.code === "number") status = parsed.error.code;
+      } catch {}
+      if (status === 401 || status === 403) {
+        message = "Gemini API key was rejected. Please verify GEMINI_API_KEY in Settings > Secrets or your environment variables.";
+      } else if (status === 429) {
+        message = "The AI assistant is temporarily rate-limited. Please wait a few seconds and try again.";
+      } else if (status === 503) {
+        message = "The AI model is experiencing temporary high demand. Please try sending your message again in a moment.";
+      }
       console.error("Chat API error:", error);
       return res.status(status >= 400 && status < 600 ? status : 500).json({
         error: message,
