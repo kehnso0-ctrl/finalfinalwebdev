@@ -111,36 +111,3 @@ Use any of the following pre-configured credentials on the **Login Page** or cli
     └── assets/
         └── images/          # Tournament, Hackathon & Seminar Visual Assets
 ```
-
----
-
-## VII. How to Run the Website
-
-### Option 1: Direct File Access (No Server Required)
-Simply double-click `index.html` in any modern web browser (Google Chrome, Mozilla Firefox, Microsoft Edge, Safari). All navigation, local simulations, and styles will operate seamlessly.
-
-### Option 2: Local Development Server (Vite / Node.js)
-```bash
-# 1. Install dependencies (if running via package.json)
-npm install
-
-# 2. Start the local server
-npm run dev
-
-# 3. Open in browser: http://localhost:3000
-```
-
-### Option 3: Netlify Deployment (Recommended Settings)
-When connecting your GitHub repository (`WEBDEVFINALS`) to Netlify:
-
-- **Build command:** `npm run build`
-- **Publish directory:** `dist`
-- **Base directory:** *(leave blank / repository root)*
-
-#### Why the Login Page issue occurred on Netlify & How It Was Resolved:
-1. **Missing JS in `dist/`:** Netlify runs `npm run build`, which triggers Vite. In pure HTML projects, non-module vanilla `<script src="js/...">` tags are not bundled by default, causing Vite to omit the `js/` folder from `dist/` on Netlify. As a result, `js/auth.js` and `js/data.js` returned 404, preventing the login script from executing.
-2. **The Fix:**
-   - Updated `package.json` `"build"` script to automatically copy `js/` and `css/` into `dist/` whenever `npm run build` runs.
-   - Added a `netlify.toml` file with proper build command and static headers (`Content-Type: application/javascript`).
-   - Synced `public/js/` and `public/css/` to ensure static asset persistence.
-   - Added `safeNavigate()` and `isLocalStorageAvailable()` fallbacks to `auth.js` and `data.js` so login and session state remain functional even in private browsing or iframe environments.
