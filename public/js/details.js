@@ -61,24 +61,32 @@ function loadEventDetails() {
   const prizesEl = document.getElementById('detailsPrizes');
   if (prizesEl) prizesEl.textContent = currentEvent.prizes || "Certificate of Participation & Swag";
 
+  const esc = typeof escapeNexusHtml === 'function' ? escapeNexusHtml : (s => String(s || ''));
+
   // Render Schedule Timeline
   const scheduleContainer = document.getElementById('detailsSchedule');
-  if (scheduleContainer && currentEvent.schedule) {
-    scheduleContainer.innerHTML = currentEvent.schedule.map(item => `
+  if (scheduleContainer) {
+    const items = Array.isArray(currentEvent.schedule) && currentEvent.schedule.length > 0
+      ? currentEvent.schedule
+      : [{ time: currentEvent.time || 'TBA', title: currentEvent.title, desc: 'Main event session.' }];
+    scheduleContainer.innerHTML = items.map(item => `
       <div class="timeline-item">
-        <div class="timeline-time">${item.time}</div>
-        <div class="timeline-title">${item.title}</div>
-        <div class="timeline-desc">${item.desc}</div>
+        <div class="timeline-time">${esc(item.time)}</div>
+        <div class="timeline-title">${esc(item.title)}</div>
+        <div class="timeline-desc">${esc(item.desc)}</div>
       </div>
     `).join('');
   }
 
   // Render Rules
   const rulesContainer = document.getElementById('detailsRules');
-  if (rulesContainer && currentEvent.rules) {
+  if (rulesContainer) {
+    const rulesList = Array.isArray(currentEvent.rules) && currentEvent.rules.length > 0
+      ? currentEvent.rules
+      : ['Standard university student ID and event check-in required 30 minutes prior to start.'];
     rulesContainer.innerHTML = `
       <ul style="padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.65rem; color: var(--text-secondary); font-size: 0.9rem;">
-        ${currentEvent.rules.map(r => `<li>${r}</li>`).join('')}
+        ${rulesList.map(r => `<li>${esc(r)}</li>`).join('')}
       </ul>
     `;
   }

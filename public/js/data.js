@@ -3,23 +3,34 @@
  * Simulated Local JavaScript Database (No backend required)
  */
 
-// Predefined Sample Accounts for Credential Simulation & Teacher Evaluation
+// Predefined Sample Accounts for Credential Simulation & Evaluation
 const DEFAULT_SAMPLE_ACCOUNTS = [
   {
     fullName: "Alex Rivera",
     username: "alex_esports",
     email: "alex@campus.edu",
     password: "Password123!",
-    role: "Esports Varsity Captain",
-    studentId: "CS-2024-8821"
+    role: "Campus Student Member",
+    studentId: "CS-2024-8821",
+    isAdmin: false
+  },
+  {
+    fullName: "Marcus Vance",
+    username: "admin_officer",
+    email: "admin@campus.edu",
+    password: "Officer2026!",
+    role: "Organization Officer & Admin",
+    studentId: "OFF-2026-001",
+    isAdmin: true
   },
   {
     fullName: "Sarah Chen",
     username: "sarah_tech",
     email: "sarah@univ.edu",
     password: "TechLead2026",
-    role: "ACM Student Chapter President",
-    studentId: "IT-2023-4109"
+    role: "ACM Chapter President (Officer)",
+    studentId: "IT-2023-4109",
+    isAdmin: true
   },
   {
     fullName: "Demo Guest",
@@ -27,12 +38,15 @@ const DEFAULT_SAMPLE_ACCOUNTS = [
     email: "guest@campus.edu",
     password: "GuestPassword",
     role: "Campus Student Member",
-    studentId: "ENG-2025-1044"
+    studentId: "ENG-2025-1044",
+    isAdmin: false
   }
 ];
 
+const BUILTIN_ADMIN_EMAILS = ['admin@campus.edu', 'sarah@univ.edu'];
+
 // In-memory session and user store fallback for environments where localStorage is restricted
-let inMemoryUsers = [...DEFAULT_SAMPLE_ACCOUNTS];
+let inMemoryUsers = DEFAULT_SAMPLE_ACCOUNTS.map(u => ({ ...u }));
 let inMemoryCurrentUser = null;
 
 // Safe Local Storage Accessor
@@ -85,61 +99,95 @@ function setThemeMode(mode) {
 
 applyThemeMode(getThemeMode());
 
+function isAdminUser(user) {
+  if (!user) return false;
+  if (user.isAdmin === true || user.accountType === 'admin') return true;
+  const email = String(user.email || '').toLowerCase();
+  return BUILTIN_ADMIN_EMAILS.includes(email);
+}
+
 // Initialize Local User Accounts Storage
 function getRegisteredUsers() {
   if (isLocalStorageAvailable()) {
     try {
       const stored = localStorage.getItem('nexus_registered_users');
       if (stored === null) {
-        localStorage.setItem('nexus_registered_users', JSON.stringify(DEFAULT_SAMPLE_ACCOUNTS));
-        return [...DEFAULT_SAMPLE_ACCOUNTS];
+        const seeded = DEFAULT_SAMPLE_ACCOUNTS.map(u => ({ ...u }));
+        localStorage.setItem('nexus_registered_users', JSON.stringify(seeded));
+        localStorage.setItem('nexus_accounts_v2_seeded', '1');
+        return seeded;
       }
-      return JSON.parse(stored);
+      let parsed = JSON.parse(stored);
+      if (!Array.isArray(parsed)) parsed = [];
+
+      // Ensure officer admin accounts are seeded once for pre-existing browsers
+      if (localStorage.getItem('nexus_accounts_v2_seeded') !== '1') {
+        DEFAULT_SAMPLE_ACCOUNTS.forEach(defAcc => {
+          const existingIdx = parsed.findIndex(
+            u => (u.email || '').toLowerCase() === defAcc.email.toLowerCase()
+          );
+          if (existingIdx === -1) {
+            parsed.push({ ...defAcc });
+          } else if (defAcc.isAdmin && parsed[existingIdx].isAdmin !== true) {
+            parsed[existingIdx] = { ...parsed[existingIdx], isAdmin: true };
+          }
+        });
+        localStorage.setItem('nexus_registered_users', JSON.stringify(parsed));
+        localStorage.setItem('nexus_accounts_v2_seeded', '1');
+      }
+
+      return parsed;
     } catch (e) {
       console.warn("Storage parse error, using default accounts:", e);
-      return [...DEFAULT_SAMPLE_ACCOUNTS];
+      return DEFAULT_SAMPLE_ACCOUNTS.map(u => ({ ...u }));
     }
   }
   return inMemoryUsers;
 }
 
 function saveRegisteredUser(newUser) {
+  const normalizedUser = {
+    ...newUser,
+    isAdmin: Boolean(newUser && newUser.isAdmin)
+  };
   if (isLocalStorageAvailable()) {
     try {
       const users = getRegisteredUsers();
-      users.push(newUser);
+      users.push(normalizedUser);
       localStorage.setItem('nexus_registered_users', JSON.stringify(users));
       return true;
     } catch (e) {
       console.warn("Failed to write to localStorage:", e);
     }
   }
-  inMemoryUsers.push(newUser);
+  inMemoryUsers.push(normalizedUser);
   return true;
 }
 
 // Session State Management (Simulated Session)
 function getCurrentUser() {
+  let user = inMemoryCurrentUser;
   if (isLocalStorageAvailable()) {
     try {
       const session = localStorage.getItem('nexus_current_user');
-      if (!session) return inMemoryCurrentUser;
-      return JSON.parse(session);
-    } catch (e) {
-      return inMemoryCurrentUser;
-    }
+      if (session) user = JSON.parse(session);
+    } catch (e) {}
   }
-  return inMemoryCurrentUser;
+  if (user && typeof user.isAdmin === 'undefined') {
+    user = { ...user, isAdmin: isAdminUser(user) };
+  }
+  return user;
 }
 
 function setCurrentUser(user) {
-  inMemoryCurrentUser = user;
+  const normalized = user ? { ...user, isAdmin: isAdminUser(user) } : null;
+  inMemoryCurrentUser = normalized;
   if (isLocalStorageAvailable()) {
     try {
-      if (!user) {
+      if (!normalized) {
         localStorage.removeItem('nexus_current_user');
       } else {
-        localStorage.setItem('nexus_current_user', JSON.stringify(user));
+        localStorage.setItem('nexus_current_user', JSON.stringify(normalized));
       }
     } catch (e) {
       console.warn("Could not save session to localStorage:", e);
@@ -195,8 +243,8 @@ function deleteCurrentAccount() {
   return { ok: true, deletedUser: current };
 }
 
-// Master Events Catalog
-const CAMPUS_EVENTS = [
+// Master Default Events Catalog
+const DEFAULT_CAMPUS_EVENTS = [
   {
     id: "valorant-collegiate-championship",
     title: "Valorant Collegiate Championship 2026",
@@ -489,9 +537,173 @@ const CAMPUS_EVENTS = [
   }
 ];
 
+const NEXUS_EVENTS_STORAGE_KEY = 'nexus_campus_events';
+
+const NEXUS_CATEGORY_DEFAULTS = {
+  esports: 'Esports Tournament',
+  tech: 'Tech Hackathon',
+  seminars: 'Tech Seminar',
+  social: 'Social Gathering'
+};
+
+const NEXUS_EVENT_IMAGE_PRESETS = [
+  { label: 'Esports Arena Stage', url: '/assets/images/event_valorant.jpg' },
+  { label: 'Navy Collegiate Arena', url: '/assets/images/hero_navy_esports_arena_1796009975609.jpg' },
+  { label: 'Tech Hackathon Lab', url: '/assets/images/event_hackathon.jpg' },
+  { label: 'Cyber Defense Auditorium', url: '/assets/images/event_cyber.jpg' },
+  { label: 'Championship Main Hall', url: '/assets/images/hero_arena.jpg' }
+];
+
+function cloneEventsList(list) {
+  return JSON.parse(JSON.stringify(list));
+}
+
+let inMemoryEvents = cloneEventsList(DEFAULT_CAMPUS_EVENTS);
+let CAMPUS_EVENTS = [];
+CAMPUS_EVENTS = getEvents();
+
+function getEvents() {
+  if (isLocalStorageAvailable()) {
+    try {
+      const stored = localStorage.getItem(NEXUS_EVENTS_STORAGE_KEY);
+      if (stored === null) {
+        const seeded = cloneEventsList(DEFAULT_CAMPUS_EVENTS);
+        localStorage.setItem(NEXUS_EVENTS_STORAGE_KEY, JSON.stringify(seeded));
+        inMemoryEvents = cloneEventsList(seeded);
+        CAMPUS_EVENTS = inMemoryEvents;
+        return cloneEventsList(seeded);
+      }
+      const parsed = JSON.parse(stored);
+      if (Array.isArray(parsed)) {
+        inMemoryEvents = cloneEventsList(parsed);
+        CAMPUS_EVENTS = inMemoryEvents;
+        return parsed;
+      }
+    } catch (e) {
+      console.warn('Events localStorage read error, using memory store:', e);
+    }
+  }
+  return cloneEventsList(inMemoryEvents);
+}
+
+function saveEvents(eventsList) {
+  const safeList = Array.isArray(eventsList) ? cloneEventsList(eventsList) : [];
+  inMemoryEvents = safeList;
+  CAMPUS_EVENTS = safeList;
+  if (isLocalStorageAvailable()) {
+    try {
+      localStorage.setItem(NEXUS_EVENTS_STORAGE_KEY, JSON.stringify(safeList));
+    } catch (e) {
+      console.warn('Failed to persist campus events to localStorage:', e);
+    }
+  }
+  return cloneEventsList(safeList);
+}
+
+function slugifyEventId(title, existingList) {
+  const base = String(title || 'campus-event')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48) || 'campus-event';
+  const existing = existingList || getEvents();
+  let candidate = base;
+  let suffix = 2;
+  while (existing.some(ev => ev.id === candidate)) {
+    candidate = `${base}-${suffix}`;
+    suffix++;
+  }
+  return candidate;
+}
+
+function normalizeEventPayload(payload, existingId) {
+  const category = ['esports', 'tech', 'seminars', 'social'].includes(payload.category)
+    ? payload.category
+    : 'esports';
+  const fee = Math.max(0, Number(payload.feePerPerson) || 0);
+  const minTeam = Math.max(1, parseInt(payload.teamSizeMin, 10) || 1);
+  const maxTeam = Math.max(minTeam, parseInt(payload.teamSizeMax, 10) || minTeam);
+  const slotsTotal = Math.max(1, parseInt(payload.slotsTotal, 10) || 16);
+  const slotsBooked = Math.min(slotsTotal, Math.max(0, parseInt(payload.slotsBooked, 10) || 0));
+
+  const schedule = Array.isArray(payload.schedule) && payload.schedule.length > 0
+    ? payload.schedule.filter(s => s && (s.time || s.title || s.desc)).map(s => ({
+        time: String(s.time || 'TBA').trim(),
+        title: String(s.title || 'Event Session').trim(),
+        desc: String(s.desc || 'Scheduled campus activity.').trim()
+      }))
+    : [
+        { time: 'Check-In', title: 'Participant Check-In & Registration', desc: 'Present valid university student ID at the venue desk.' },
+        { time: 'Main Program', title: String(payload.title || 'Main Session').trim(), desc: 'Core tournament or workshop activity.' }
+      ];
+
+  const rules = Array.isArray(payload.rules) && payload.rules.length > 0
+    ? payload.rules.map(r => String(r).trim()).filter(Boolean)
+    : ['All participants must present an active university student ID at check-in.'];
+
+  return {
+    id: existingId || slugifyEventId(payload.title),
+    title: String(payload.title || '').trim(),
+    category,
+    categoryLabel: String(payload.categoryLabel || NEXUS_CATEGORY_DEFAULTS[category] || 'Campus Event').trim(),
+    date: String(payload.date || '').trim(),
+    time: String(payload.time || '').trim(),
+    venue: String(payload.venue || '').trim(),
+    organizer: String(payload.organizer || '').trim(),
+    feePerPerson: Number(fee.toFixed(2)),
+    teamSizeMin: minTeam,
+    teamSizeMax: maxTeam,
+    slotsTotal,
+    slotsBooked,
+    image: String(payload.image || '/assets/images/event_valorant.jpg').trim() || '/assets/images/event_valorant.jpg',
+    shortDesc: String(payload.shortDesc || '').trim(),
+    fullDesc: String(payload.fullDesc || payload.shortDesc || '').trim(),
+    schedule,
+    rules,
+    prizes: String(payload.prizes || 'Official Campus Certificate & Organization Recognition').trim(),
+    updatedAt: new Date().toISOString(),
+    isOrgManaged: true
+  };
+}
+
+function createOrgEvent(payload) {
+  const events = getEvents();
+  const id = slugifyEventId(payload.title, events);
+  const created = normalizeEventPayload(payload, id);
+  events.unshift(created);
+  saveEvents(events);
+  return created;
+}
+
+function updateOrgEvent(id, payload) {
+  const events = getEvents();
+  const idx = events.findIndex(e => e.id === id);
+  if (idx === -1) return null;
+  const updated = normalizeEventPayload({ ...events[idx], ...payload }, id);
+  events[idx] = updated;
+  saveEvents(events);
+  return updated;
+}
+
+function deleteOrgEvent(id) {
+  const events = getEvents();
+  const target = events.find(e => e.id === id);
+  if (!target) return { ok: false, reason: 'Event not found.' };
+  const remaining = events.filter(e => e.id !== id);
+  saveEvents(remaining);
+  return { ok: true, deleted: target };
+}
+
+function resetEventsCatalog() {
+  const restored = saveEvents(DEFAULT_CAMPUS_EVENTS);
+  return restored;
+}
+
 // Helper to find event by ID
 function getEventById(id) {
-  if (!id) return CAMPUS_EVENTS[0];
-  const found = CAMPUS_EVENTS.find(e => e.id === id);
-  return found || CAMPUS_EVENTS[0];
+  const events = getEvents();
+  if (!events.length) return DEFAULT_CAMPUS_EVENTS[0];
+  if (!id) return events[0];
+  const found = events.find(e => e.id === id);
+  return found || events[0];
 }

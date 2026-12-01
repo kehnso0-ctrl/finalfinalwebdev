@@ -93,25 +93,42 @@ window.handleLoginSubmit = function(e) {
   );
 
   if (matchedUser) {
+    const isAdmin = typeof isAdminUser === 'function' ? isAdminUser(matchedUser) : Boolean(matchedUser.isAdmin);
+    const sessionUser = { ...matchedUser, isAdmin };
+
     // Credential validation success
-    if (typeof setCurrentUser === 'function') setCurrentUser(matchedUser);
+    if (typeof setCurrentUser === 'function') setCurrentUser(sessionUser);
 
     if (successAlert) {
       const nameEl = document.getElementById('loginSuccessName');
-      if (nameEl) nameEl.textContent = matchedUser.fullName;
+      const destEl = document.getElementById('loginSuccessDest');
+      if (nameEl) nameEl.textContent = sessionUser.fullName;
+      if (destEl) {
+        destEl.textContent = isAdmin
+          ? 'Redirecting to Officer Admin Dashboard...'
+          : 'Redirecting to campus events...';
+      }
       successAlert.style.display = 'flex';
     }
 
-    if (typeof showToast === 'function') showToast(`Welcome back, ${matchedUser.fullName}!`, 'success');
+    if (typeof showToast === 'function') {
+      showToast(
+        isAdmin
+          ? `Welcome, Officer ${sessionUser.fullName}! Opening Admin Dashboard.`
+          : `Welcome back, ${sessionUser.fullName}!`,
+        'success'
+      );
+    }
 
+    const defaultDest = isAdmin ? 'admin.html' : 'events.html';
     setTimeout(() => {
-      safeNavigate(getPostAuthDestination('events.html'));
-    }, 1000);
+      safeNavigate(getPostAuthDestination(defaultDest));
+    }, 950);
     return true;
   } else {
     // Credential validation failure
     if (errorAlert) {
-      document.getElementById('loginErrorMessage').textContent = 'Invalid username/email or password. Please verify your credentials or use the sample accounts below.';
+      document.getElementById('loginErrorMessage').textContent = 'Invalid username/email or password. Please verify your credentials or use the quick auto-fill buttons below.';
       errorAlert.style.display = 'flex';
     }
     if (typeof showToast === 'function') showToast('Authentication failed: Invalid credentials', 'error');
@@ -126,26 +143,42 @@ function initLoginForm() {
   loginForm.addEventListener('submit', window.handleLoginSubmit);
 }
 
-// Quick Demo Account Buttons for Rapid Teacher / Evaluator Testing
+// Quick Auto-Fill Buttons for Normal Student Users & Admin / Officer Credentials
 function initQuickDemoAccounts() {
   const demoButtons = document.querySelectorAll('[data-demo-user]');
   const idInput = document.getElementById('loginIdentifier');
   const passInput = document.getElementById('loginPassword');
+  const errorAlert = document.getElementById('loginErrorAlert');
 
   demoButtons.forEach(btn => {
     btn.addEventListener('click', () => {
       const type = btn.getAttribute('data-demo-user');
-      if (type === 'alex') {
+      let label = 'Sample credentials';
+
+      if (type === 'normal' || type === 'alex') {
         if (idInput) idInput.value = 'alex@campus.edu';
         if (passInput) passInput.value = 'Password123!';
+        label = 'Normal User credentials (Alex Rivera)';
+      } else if (type === 'admin') {
+        if (idInput) idInput.value = 'admin@campus.edu';
+        if (passInput) passInput.value = 'Officer2026!';
+        label = 'Officer / Admin credentials (Marcus Vance)';
       } else if (type === 'sarah') {
         if (idInput) idInput.value = 'sarah@univ.edu';
         if (passInput) passInput.value = 'TechLead2026';
+        label = 'Officer / Admin credentials (Sarah Chen)';
       } else if (type === 'guest') {
         if (idInput) idInput.value = 'guest@campus.edu';
         if (passInput) passInput.value = 'GuestPassword';
+        label = 'Guest Student credentials';
       }
-      showToast('Sample credentials loaded into inputs!', 'info');
+
+      if (errorAlert) errorAlert.style.display = 'none';
+      if (typeof showToast === 'function') {
+        showToast(`${label} auto-filled! Click Sign In to continue.`, 'info');
+      }
+      const submitBtn = document.getElementById('loginSubmitBtn');
+      if (submitBtn) submitBtn.focus();
     });
   });
 }

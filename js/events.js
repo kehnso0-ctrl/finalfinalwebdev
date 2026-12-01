@@ -56,13 +56,14 @@ function initSearchAndSort() {
 
 // Filter and Sort Data Source
 function getFilteredAndSortedEvents() {
-  let list = CAMPUS_EVENTS.filter(event => {
+  const sourceEvents = typeof getEvents === 'function' ? getEvents() : CAMPUS_EVENTS;
+  let list = sourceEvents.filter(event => {
     const matchesCategory = activeCategory === 'all' || event.category === activeCategory;
     const matchesSearch = !searchQuery || 
-      event.title.toLowerCase().includes(searchQuery) ||
-      event.shortDesc.toLowerCase().includes(searchQuery) ||
-      event.organizer.toLowerCase().includes(searchQuery) ||
-      event.venue.toLowerCase().includes(searchQuery);
+      (event.title || '').toLowerCase().includes(searchQuery) ||
+      (event.shortDesc || '').toLowerCase().includes(searchQuery) ||
+      (event.organizer || '').toLowerCase().includes(searchQuery) ||
+      (event.venue || '').toLowerCase().includes(searchQuery);
 
     return matchesCategory && matchesSearch;
   });

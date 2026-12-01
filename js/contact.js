@@ -38,10 +38,13 @@ function populateEventDropdown() {
   const select = document.getElementById('targetEventSelect');
   if (!select) return;
 
+  const eventsList = typeof getEvents === 'function' ? getEvents() : CAMPUS_EVENTS;
+  const esc = typeof escapeNexusHtml === 'function' ? escapeNexusHtml : (s => String(s || ''));
+
   select.innerHTML = '<option value="">-- Choose a Campus Event to Register --</option>' +
-    CAMPUS_EVENTS.map(e => `
-      <option value="${e.id}" data-fee="${e.feePerPerson}">
-        ${e.title} (${e.feePerPerson === 0 ? 'Free' : '$' + e.feePerPerson + '/person'})
+    eventsList.map(e => `
+      <option value="${esc(e.id)}" data-fee="${Number(e.feePerPerson) || 0}">
+        ${esc(e.title)} (${Number(e.feePerPerson) === 0 ? 'Free' : '$' + Number(e.feePerPerson) + '/person'})
       </option>
     `).join('');
 }

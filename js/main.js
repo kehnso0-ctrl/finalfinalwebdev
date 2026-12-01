@@ -15,6 +15,7 @@ function escapeNexusHtml(str) {
 
 document.addEventListener('DOMContentLoaded', () => {
   initThemeSync();
+  initHomeFeaturedEvents();
   initNavigation();
   initSettingsMenu();
   initDeleteAccountModal();
@@ -30,6 +31,61 @@ document.addEventListener('DOMContentLoaded', () => {
   initScrollReveals();
   initMetricCounters();
 });
+
+function isCurrentUserAdmin() {
+  const user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
+  if (!user) return false;
+  return typeof isAdminUser === 'function' ? isAdminUser(user) : Boolean(user.isAdmin);
+}
+
+function initHomeFeaturedEvents() {
+  const grid = document.getElementById('featuredEventsGrid');
+  if (!grid || typeof getEvents !== 'function') return;
+
+  const eventsList = getEvents();
+  if (!Array.isArray(eventsList) || eventsList.length === 0) return;
+
+  const featured = eventsList.slice(0, 3);
+  grid.innerHTML = featured.map((ev) => {
+    const fee = Number(ev.feePerPerson) || 0;
+    const isFree = fee === 0;
+    const feeText = isFree ? 'FREE ENTRY' : `$${fee} / PERSON`;
+    const openSlots = Math.max(0, (Number(ev.slotsTotal) || 0) - (Number(ev.slotsBooked) || 0));
+    const slotLabel = ev.category === 'seminars'
+      ? `${openSlots} Seats Open`
+      : ev.category === 'tech'
+        ? `${openSlots} Team Slots Open`
+        : `${openSlots} Open Squad Slots`;
+
+    return `
+      <article class="card card-interactive event-card">
+        <div class="event-image-wrap">
+          <img
+            src="${escapeNexusHtml(ev.image || '/assets/images/event_valorant.jpg')}"
+            alt="${escapeNexusHtml(ev.title)}"
+            class="event-image"
+            referrerpolicy="no-referrer"
+            onerror="this.src='/assets/images/hero_navy_esports_arena_1796009975609.jpg';"
+          />
+          <div class="event-fee-badge${isFree ? ' free' : ''}">${feeText}</div>
+        </div>
+        <div class="event-content">
+          <div class="metadata-row">
+            <span class="category-kicker ${escapeNexusHtml(ev.category || 'esports')}">${escapeNexusHtml(ev.categoryLabel || 'Campus Event')}</span>
+            <span class="metadata-separator">·</span>
+            <span>${escapeNexusHtml(ev.date || 'TBA')}</span>
+          </div>
+          <h3 class="event-title"><a href="details.html?id=${encodeURIComponent(ev.id)}">${escapeNexusHtml(ev.title)}</a></h3>
+          <p class="event-desc">${escapeNexusHtml(ev.shortDesc || '')}</p>
+          <div class="event-footer">
+            <span class="tabular-nums" style="font-size: 0.8rem; color: var(--text-secondary);">${slotLabel}</span>
+            <a href="details.html?id=${encodeURIComponent(ev.id)}" class="btn btn-outline btn-sm">Reserve Passes &rarr;</a>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
 
 function initThemeSync() {
   if (typeof getThemeMode === 'function' && typeof applyThemeMode === 'function') {
@@ -227,17 +283,21 @@ function renderMobileSidebarAuth() {
   if (!container) return;
 
   const user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
+  const isAdmin = isCurrentUserAdmin();
   if (user) {
     const safeName = escapeNexusHtml(user.fullName || user.username);
     const safeEmail = escapeNexusHtml(user.email || 'Campus Member');
     const safeId = escapeNexusHtml(user.studentId || 'Student Pass');
+    const safeRole = escapeNexusHtml(isAdmin ? 'Officer Admin' : (user.role || 'Student Member'));
 
     container.innerHTML = `
       <div class="sidebar-user-card">
         <div class="sidebar-user-name">${safeName}</div>
-        <div class="sidebar-user-meta">${safeEmail} · ${safeId}</div>
+        <div class="sidebar-user-meta">${safeRole} · ${safeId}</div>
+        <div class="sidebar-user-meta">${safeEmail}</div>
       </div>
       <div class="sidebar-auth-actions">
+        ${isAdmin ? '<a href="admin.html" class="btn btn-primary btn-block">Officer Admin Dashboard</a>' : ''}
         <button type="button" id="mobileLogoutBtn" class="btn btn-secondary btn-block">Log Out</button>
         <button type="button" id="mobileDeleteAccountBtn" class="btn btn-danger-outline btn-block">Delete Account</button>
       </div>
@@ -291,6 +351,18 @@ function initSettingsMenu() {
     </button>
     <div id="settingsDropdown" class="settings-dropdown" role="menu" aria-label="Site and account settings">
       <div id="settingsAccountCard" class="settings-account-card"></div>
+      <div id="settingsAdminSection" class="settings-section" style="display: none;">
+        <a href="admin.html" id="settingsAdminLink" class="settings-item" role="menuitem">
+          <span class="settings-item-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+          </span>
+          <span class="settings-item-text">
+            <span class="settings-item-title">Admin Dashboard</span>
+            <span class="settings-item-desc">Add & edit org events</span>
+          </span>
+        </a>
+        <div class="settings-divider"></div>
+      </div>
       <div class="settings-section">
         <button type="button" id="settingsDarkModeToggle" class="settings-item settings-switch-row" role="switch" aria-checked="false">
           <span class="settings-item-icon" aria-hidden="true">
@@ -394,17 +466,24 @@ function initSettingsMenu() {
 
 function updateSettingsDropdownUI() {
   const accountCard = document.getElementById('settingsAccountCard');
+  const adminSection = document.getElementById('settingsAdminSection');
   const logoutBtn = document.getElementById('settingsLogoutBtn');
   const deleteBtn = document.getElementById('settingsDeleteAccountBtn');
   const logoutDesc = document.getElementById('settingsLogoutDesc');
   const deleteDesc = document.getElementById('settingsDeleteDesc');
 
   const user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
+  const isAdmin = isCurrentUserAdmin();
+
+  if (adminSection) {
+    adminSection.style.display = isAdmin ? 'flex' : 'none';
+  }
 
   if (accountCard) {
     if (user) {
+      const roleLabel = isAdmin ? 'Officer Admin' : 'Student Member';
       accountCard.innerHTML = `
-        <div class="settings-account-label">Signed in as</div>
+        <div class="settings-account-label">Signed in · ${escapeNexusHtml(roleLabel)}</div>
         <div class="settings-account-name">${escapeNexusHtml(user.fullName || user.username)}</div>
         <div class="settings-account-meta">${escapeNexusHtml(user.email || '')}${user.studentId ? ' · ' + escapeNexusHtml(user.studentId) : ''}</div>
       `;
@@ -664,9 +743,11 @@ window.requireAuthenticatedUser = requireAuthenticatedUser;
 
 function initProtectedActionLinks() {
   document.querySelectorAll('.event-footer a[href*="details.html"]').forEach((link) => {
+    if (link.dataset.protectedBound === '1') return;
     const text = (link.textContent || '').toLowerCase();
     if (!text.includes('reserve')) return;
 
+    link.dataset.protectedBound = '1';
     link.addEventListener('click', (e) => {
       const user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
       if (!user) {
@@ -684,15 +765,25 @@ function initAuthHeader() {
   if (!authContainer) return;
 
   const user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
+  const isAdmin = isCurrentUserAdmin();
+  const currentFile = window.location.pathname.split('/').pop() || 'index.html';
 
   if (user) {
+    const adminBtnHtml = isAdmin
+      ? `<a href="admin.html" class="btn btn-outline btn-sm${currentFile === 'admin.html' ? ' active' : ''}" title="Manage organization events">Admin Dashboard</a>`
+      : '';
+    const roleSuffix = isAdmin
+      ? ` <span style="font-size: 0.72rem; font-weight: 700; color: var(--accent-cyan); text-transform: uppercase; letter-spacing: 0.04em;">· Officer</span>`
+      : '';
+
     authContainer.innerHTML = `
-      <div style="display: flex; align-items: center; gap: 0.75rem;">
+      <div style="display: flex; align-items: center; gap: 0.65rem;">
+        ${adminBtnHtml}
         <span style="font-size: 0.85rem; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 0.4rem;">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-          <strong style="color: var(--text-primary); font-weight: 600;">${escapeNexusHtml(user.fullName || user.username)}</strong>
+          <strong style="color: var(--text-primary); font-weight: 600;">${escapeNexusHtml(user.fullName || user.username)}</strong>${roleSuffix}
         </span>
-        <button id="logoutBtn" class="btn btn-secondary btn-sm" title="Sign out of student account">Sign Out</button>
+        <button id="logoutBtn" class="btn btn-secondary btn-sm" title="Sign out of account">Sign Out</button>
       </div>
     `;
 
@@ -705,8 +796,8 @@ function initAuthHeader() {
     }
   } else {
     authContainer.innerHTML = `
-      <a href="login.html" class="btn btn-secondary btn-sm">Sign In</a>
-      <a href="signup.html" class="btn btn-primary btn-sm">Sign Up</a>
+      <a href="login.html" class="btn btn-secondary btn-sm${currentFile === 'login.html' ? ' active' : ''}">Sign In</a>
+      <a href="signup.html" class="btn btn-primary btn-sm${currentFile === 'signup.html' ? ' active' : ''}">Sign Up</a>
     `;
   }
 }
@@ -715,6 +806,7 @@ window.refreshNexusSessionUI = function () {
   initAuthHeader();
   renderMobileSidebarAuth();
   updateSettingsDropdownUI();
+  document.dispatchEvent(new CustomEvent('nexus:session-changed'));
 };
 
 function initFooterYear() {

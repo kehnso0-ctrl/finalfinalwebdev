@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Officer Admin Dashboard | NexusArena Campus Events</title>
+    <meta name="description" content="Organization officer dashboard to create, edit, and manage collegiate esports tournaments, hackathons, and campus tech events." />
+    <link rel="icon" type="image/png" href="/assets/aistudio/nexusarenalogo_6cfb3c5e.png" />
+    <script>try{if(localStorage.getItem('nexus_theme_mode')==='dark'){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark';}if(sessionStorage.getItem('nexus_page_transition')==='1'){document.documentElement.classList.add('nexus-entering');}}catch(e){}</script>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <!-- Top Bar Navigation -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="index.html" class="brand-logo">
+          <div class="brand-icon"><img src="/assets/aistudio/nexusarenalogo_6cfb3c5e.png" alt="NexusArena Logo" /></div>
+          <span>NexusArena</span>
+          <span class="brand-badge">Campus</span>
+        </a>
+
+        <nav class="site-nav">
+          <a href="index.html" class="nav-link">Home</a>
+          <a href="about.html" class="nav-link">About</a>
+          <a href="events.html" class="nav-link">Events & Tickets</a>
+          <a href="details.html?id=valorant-collegiate-championship" class="nav-link">Featured Event</a>
+          <a href="contact.html" class="nav-link">Contact & Register</a>
+        </nav>
+
+        <div class="header-actions">
+          <div id="headerAuth" style="display: flex; align-items: center; gap: 0.5rem;">
+            <a href="login.html" class="btn btn-secondary btn-sm">Sign In</a>
+            <a href="signup.html" class="btn btn-primary btn-sm">Sign Up</a>
+          </div>
+          <button id="mobileMenuToggle" class="mobile-menu-btn" aria-label="Toggle navigation menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Mobile Drawer -->
+    <div id="mobileNav" class="mobile-nav">
+      <a href="index.html" class="nav-link">Home</a>
+      <a href="about.html" class="nav-link">About Us</a>
+      <a href="events.html" class="nav-link">Events & Tournaments</a>
+      <a href="details.html?id=valorant-collegiate-championship" class="nav-link">Tournament Details</a>
+      <a href="contact.html" class="nav-link">Contact & Registration</a>
+      <a href="login.html" class="nav-link">Sign In</a>
+      <a href="signup.html" class="nav-link">Sign Up</a>
+    </div>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <div class="container">
+        <!-- Access Restricted Gate (Shown if logged out or non-admin user) -->
+        <section id="adminAccessGate" class="admin-access-gate" style="display: none;">
+          <div class="card card-body admin-gate-card">
+            <div class="admin-gate-icon" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            </div>
+            <div class="metadata-row" style="justify-content: center; margin-bottom: 0.5rem;">
+              <span class="category-kicker esports">Officer Access Control</span>
+            </div>
+            <h1 id="adminGateTitle" style="font-size: clamp(1.5rem, 3vw, 2rem); margin-bottom: 0.75rem;">Officer Sign In Required</h1>
+            <p id="adminGateDescription" style="max-width: 520px; margin: 0 auto 1.5rem;">
+              Only authorized student organization officers and administrators can add, edit, or manage campus events. Sign in with an officer account to unlock this console.
+            </p>
+            <div id="adminGateUserNotice" class="alert alert-error" style="display: none; text-align: left; max-width: 520px; margin: 0 auto 1.5rem;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0; margin-top: 2px;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+              <div id="adminGateUserNoticeText" style="font-size: 0.85rem;"></div>
+            </div>
+            <div style="display: flex; justify-content: center; gap: 0.75rem; flex-wrap: wrap;">
+              <button type="button" id="adminGateLoginBtn" class="btn btn-primary btn-lg">Sign In as Officer / Admin &rarr;</button>
+              <a href="events.html" class="btn btn-secondary btn-lg">Browse Public Events</a>
+            </div>
+          </div>
+        </section>
+
+        <!-- Officer Admin Workspace -->
+        <section id="adminWorkspace" style="display: none;">
+          <!-- Top Bar Contract: Breadcrumb on Left, <= 2 Primary Actions on Right -->
+          <div class="admin-topbar">
+            <div>
+              <div class="metadata-row" style="margin-bottom: 0.35rem;">
+                <span class="category-kicker tech">Campus Operations</span>
+                <span class="metadata-separator">/</span>
+                <span>Officer Event Console</span>
+                <span class="metadata-separator">·</span>
+                <span id="adminOfficerIdentity" style="color: var(--text-primary); font-weight: 600;">Officer Session</span>
+              </div>
+              <h1 style="font-size: clamp(1.75rem, 3vw, 2.35rem); margin-bottom: 0.35rem;">Organization Events Dashboard</h1>
+              <p style="font-size: 0.95rem; margin: 0;">Create new tournaments and workshops, update schedules or ticket pricing, and keep every NexusArena page synchronized.</p>
+            </div>
+
+            <div class="admin-topbar-actions">
+              <button type="button" id="adminResetCatalogBtn" class="btn btn-secondary" style="white-space: nowrap; flex-shrink: 0;">
+                Reset Default Events
+              </button>
+              <button type="button" id="adminNewEventBtn" class="btn btn-primary" style="white-space: nowrap; flex-shrink: 0;">
+                + Add New Event
+              </button>
+            </div>
+          </div>
+
+          <!-- Single-Elevation KPI Summary Strip -->
+          <div class="admin-kpi-grid">
+            <div class="card card-body admin-kpi-card">
+              <div class="admin-kpi-label">Active Org Events</div>
+              <div id="kpiTotalEvents" class="admin-kpi-value tabular-nums">0</div>
+              <div class="admin-kpi-sub">Published across Home & Catalog</div>
+            </div>
+            <div class="card card-body admin-kpi-card">
+              <div class="admin-kpi-label">Open Squad & Seat Slots</div>
+              <div id="kpiOpenSlots" class="admin-kpi-value tabular-nums" style="color: var(--accent-emerald);">0</div>
+              <div class="admin-kpi-sub">Remaining capacity across events</div>
+            </div>
+            <div class="card card-body admin-kpi-card">
+              <div class="admin-kpi-label">Total Slots Booked</div>
+              <div id="kpiBookedSlots" class="admin-kpi-value tabular-nums">0</div>
+              <div class="admin-kpi-sub">Registered squads & attendees</div>
+            </div>
+            <div class="card card-body admin-kpi-card">
+              <div class="admin-kpi-label">Free Admission Events</div>
+              <div id="kpiFreeEvents" class="admin-kpi-value tabular-nums" style="color: var(--accent-cyan);">0</div>
+              <div class="admin-kpi-sub">Zero-fee campus workshops & LANs</div>
+            </div>
+          </div>
+
+          <!-- Search & Filter Toolbar -->
+          <div class="card admin-toolbar-card">
+            <div class="admin-toolbar-grid">
+              <div class="input-wrapper">
+                <input
+                  type="search"
+                  id="adminEventSearch"
+                  class="form-input"
+                  placeholder="Filter org events by title, venue, organizer, or date..."
+                  aria-label="Filter organization events"
+                />
+                <span class="input-addon-right" style="pointer-events: none;">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                </span>
+              </div>
+
+              <div class="admin-toolbar-controls">
+                <select id="adminCategoryFilter" class="form-select" aria-label="Filter by category">
+                  <option value="all">All Categories</option>
+                  <option value="esports">Esports Tournaments</option>
+                  <option value="tech">Tech Hackathons & Expos</option>
+                  <option value="seminars">Seminars & Talks</option>
+                  <option value="social">Social & LAN Nights</option>
+                </select>
+                <span id="adminResultsCount" class="tabular-nums admin-results-count">0 events</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- High-Density Event Management Table -->
+          <div class="card admin-table-card">
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Event & Hosting Guild</th>
+                    <th>Category & Schedule</th>
+                    <th class="num-col">Entry Fee</th>
+                    <th class="num-col">Squad Size</th>
+                    <th class="num-col">Capacity</th>
+                    <th class="actions-col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="adminEventsTableBody">
+                  <!-- Populated dynamically by admin.js -->
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Empty State -->
+            <div id="adminEmptyState" class="admin-empty-state" style="display: none;">
+              <h3 style="margin-bottom: 0.4rem;">No events match your current filter</h3>
+              <p style="font-size: 0.9rem; margin-bottom: 1.25rem;">Clear your search criteria or publish a new organization event to the campus schedule.</p>
+              <div style="display: flex; justify-content: center; gap: 0.75rem; flex-wrap: wrap;">
+                <button type="button" id="adminClearFilterBtn" class="btn btn-secondary btn-sm">Clear Filters</button>
+                <button type="button" id="adminEmptyCreateBtn" class="btn btn-primary btn-sm">+ Add New Event</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Add / Edit Org Event Modal -->
+    <div id="eventEditorModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="eventEditorModalTitle">
+      <div class="modal-card admin-editor-modal">
+        <div class="modal-header">
+          <div>
+            <div id="eventEditorEyebrow" class="metadata-row" style="margin-bottom: 0.15rem;">
+              <span class="category-kicker esports">Event Management</span>
+            </div>
+            <h3 id="eventEditorModalTitle" style="font-size: 1.25rem; color: var(--text-primary);">Add New Organization Event</h3>
+          </div>
+          <button type="button" id="closeEditorModalBtn" aria-label="Close event editor" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.5rem; line-height: 1; min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center;">&times;</button>
+        </div>
+
+        <form id="adminEventForm" novalidate>
+          <div class="modal-body admin-editor-body">
+            <input type="hidden" id="editorEventId" value="" />
+
+            <div id="editorFormError" class="alert alert-error" style="display: none; margin-bottom: 1.15rem;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+              <div id="editorFormErrorText" style="font-size: 0.85rem;">Please fill in all required fields.</div>
+            </div>
+
+            <div class="admin-form-grid">
+              <div class="form-group admin-col-span-2">
+                <label for="editorTitle" class="form-label">Event Title <span class="required">*</span></label>
+                <input type="text" id="editorTitle" class="form-input" placeholder="e.g., Spring Collegiate Valorant Invitational 2027" required />
+              </div>
+
+              <div class="form-group">
+                <label for="editorCategory" class="form-label">Category Track <span class="required">*</span></label>
+                <select id="editorCategory" class="form-select" required>
+                  <option value="esports">Esports Tournament</option>
+                  <option value="tech">Tech Hackathon / Expo</option>
+                  <option value="seminars">Tech Seminar / Workshop</option>
+                  <option value="social">Social & LAN Night</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="editorCategoryLabel" class="form-label">Display Badge Label <span class="required">*</span></label>
+                <input type="text" id="editorCategoryLabel" class="form-input" placeholder="e.g., Esports Tournament" required />
+              </div>
+
+              <div class="form-group">
+                <label for="editorDate" class="form-label">Event Date <span class="required">*</span></label>
+                <input type="text" id="editorDate" class="form-input" placeholder="e.g., February 14, 2027" required />
+              </div>
+
+              <div class="form-group">
+                <label for="editorTime" class="form-label">Time Window <span class="required">*</span></label>
+                <input type="text" id="editorTime" class="form-input" placeholder="e.g., 1:00 PM - 7:00 PM EST" required />
+              </div>
+
+              <div class="form-group">
+                <label for="editorVenue" class="form-label">Campus Venue <span class="required">*</span></label>
+                <input type="text" id="editorVenue" class="form-input" placeholder="e.g., Main Campus Arena & Esports Complex" required />
+              </div>
+
+              <div class="form-group">
+                <label for="editorOrganizer" class="form-label">Hosting Guild / Organization <span class="required">*</span></label>
+                <input type="text" id="editorOrganizer" class="form-input" placeholder="e.g., University Esports Federation" required />
+              </div>
+            </div>
+
+            <!-- Numeric Capacity & Fee Row -->
+            <div class="admin-num-grid">
+              <div class="form-group">
+                <label for="editorFee" class="form-label">Fee / Person ($)</label>
+                <input type="number" id="editorFee" class="form-input tabular-nums" min="0" step="1" value="10" required />
+              </div>
+              <div class="form-group">
+                <label for="editorTeamMin" class="form-label">Min Squad</label>
+                <input type="number" id="editorTeamMin" class="form-input tabular-nums" min="1" max="20" value="1" required />
+              </div>
+              <div class="form-group">
+                <label for="editorTeamMax" class="form-label">Max Squad</label>
+                <input type="number" id="editorTeamMax" class="form-input tabular-nums" min="1" max="20" value="5" required />
+              </div>
+              <div class="form-group">
+                <label for="editorSlotsTotal" class="form-label">Total Slots</label>
+                <input type="number" id="editorSlotsTotal" class="form-input tabular-nums" min="1" max="2000" value="32" required />
+              </div>
+              <div class="form-group">
+                <label for="editorSlotsBooked" class="form-label">Booked Slots</label>
+                <input type="number" id="editorSlotsBooked" class="form-input tabular-nums" min="0" max="2000" value="0" required />
+              </div>
+            </div>
+
+            <!-- Banner Image Picker -->
+            <div class="form-group">
+              <label class="form-label">Event Banner Visual</label>
+              <div id="editorImagePresets" class="admin-image-presets"></div>
+              <input type="text" id="editorImageUrl" class="form-input" placeholder="/assets/images/event_valorant.jpg" style="margin-top: 0.6rem;" />
+            </div>
+
+            <!-- Descriptions & Prizes -->
+            <div class="admin-form-grid">
+              <div class="form-group admin-col-span-2">
+                <label for="editorShortDesc" class="form-label">Card Summary (Home & Catalog Cards) <span class="required">*</span></label>
+                <textarea id="editorShortDesc" class="form-textarea" rows="2" placeholder="Concise 1-2 sentence overview shown on Home and Events cards..." required></textarea>
+              </div>
+
+              <div class="form-group admin-col-span-2">
+                <label for="editorFullDesc" class="form-label">Full Event Overview (Details Page)</label>
+                <textarea id="editorFullDesc" class="form-textarea" rows="3" placeholder="Detailed description of format, hardware setup, and tournament rules..."></textarea>
+              </div>
+
+              <div class="form-group admin-col-span-2">
+                <label for="editorPrizes" class="form-label">Prizes, Certifications & Awards</label>
+                <input type="text" id="editorPrizes" class="form-input" placeholder="e.g., $1,500 Prize Pool + Trophy + Gaming Peripherals" />
+              </div>
+
+              <div class="form-group admin-col-span-2">
+                <label for="editorRules" class="form-label">Eligibility & Regulations (One rule per line)</label>
+                <textarea id="editorRules" class="form-textarea" rows="3" placeholder="All participants must present a valid university student ID.&#10;Check-in opens 30 minutes prior to stage start."></textarea>
+              </div>
+            </div>
+
+            <!-- Schedule Builder -->
+            <div class="form-group" style="margin-bottom: 0;">
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.55rem; gap: 0.5rem;">
+                <label class="form-label" style="margin-bottom: 0;">Official Schedule Timeline</label>
+                <button type="button" id="addScheduleRowBtn" class="btn btn-outline btn-sm">+ Add Session</button>
+              </div>
+              <div id="editorScheduleRows" class="admin-schedule-rows">
+                <!-- Dynamic schedule item rows -->
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" id="cancelEditorBtn" class="btn btn-secondary">Cancel</button>
+            <button type="submit" id="saveEventBtn" class="btn btn-primary">Save Organization Event</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Delete Event Confirmation Modal -->
+    <div id="deleteEventModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="deleteEventModalTitle">
+      <div class="modal-card" style="max-width: 460px;">
+        <div class="modal-header">
+          <h3 id="deleteEventModalTitle" style="font-size: 1.15rem; color: var(--text-primary);">Remove Organization Event?</h3>
+          <button type="button" id="closeDeleteEventModalBtn" aria-label="Close delete confirmation" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.5rem; line-height: 1; min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center;">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div id="deleteEventSummary" class="delete-account-summary"></div>
+          <p style="font-size: 0.9rem; color: var(--text-secondary); margin: 0;">
+            This will remove the event from the Home lineup, Events & Tickets catalog, and Direct Registration dropdown. You can restore defaults anytime.
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="cancelDeleteEventBtn" class="btn btn-secondary">Cancel</button>
+          <button type="button" id="confirmDeleteEventBtn" class="btn btn-danger">Remove Event</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reset Default Catalog Confirmation Modal -->
+    <div id="resetCatalogModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="resetCatalogModalTitle">
+      <div class="modal-card" style="max-width: 460px;">
+        <div class="modal-header">
+          <h3 id="resetCatalogModalTitle" style="font-size: 1.15rem; color: var(--text-primary);">Restore Default Campus Events?</h3>
+          <button type="button" id="closeResetCatalogModalBtn" aria-label="Close reset confirmation" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.5rem; line-height: 1; min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center;">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p style="font-size: 0.9rem; color: var(--text-secondary); margin: 0;">
+            Restoring defaults will replace any custom additions or edits with the original 10 NexusArena seasonal events.
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="cancelResetCatalogBtn" class="btn btn-secondary">Cancel</button>
+          <button type="button" id="confirmResetCatalogBtn" class="btn btn-primary">Restore Default Catalog</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-col">
+            <a href="index.html" class="brand-logo" style="margin-bottom: 1rem;">
+              <div class="brand-icon"><img src="/assets/aistudio/nexusarenalogo_6cfb3c5e.png" alt="NexusArena Logo" /></div>
+              <span>NexusArena</span>
+            </a>
+            <p style="font-size: 0.875rem; max-width: 320px; color: var(--text-secondary); margin-bottom: 1rem;">
+              University Event Management and Ticket Reservation platform for campus esports leagues and departmental tech societies.
+            </p>
+          </div>
+
+          <div class="footer-col">
+            <h4>Main Pages</h4>
+            <ul class="footer-links">
+              <li><a href="index.html" class="footer-link">Home Page</a></li>
+              <li><a href="about.html" class="footer-link">About Organization</a></li>
+              <li><a href="events.html" class="footer-link">Events & Tickets</a></li>
+              <li><a href="contact.html" class="footer-link">Contact & Registration</a></li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h4>Account & Officer Access</h4>
+            <ul class="footer-links">
+              <li><a href="login.html" class="footer-link">Member & Officer Sign In</a></li>
+              <li><a href="signup.html" class="footer-link">Create Account</a></li>
+              <li><a href="admin.html" class="footer-link">Officer Admin Dashboard</a></li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h4>Operations Desk</h4>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.5rem;">
+              Student Union Suite 304<br>
+              Direct Email: contact@campus-arena.edu
+            </p>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <div>© <span id="currentYear">2026</span> NexusArena University Platform.</div>
+          <div style="display: flex; gap: 1.5rem;">
+            <a href="index.html" class="footer-link">Home</a>
+            <a href="events.html" class="footer-link">Events</a>
+            <a href="admin.html" class="footer-link">Admin Dashboard</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <script src="js/data.js"></script>
+    <script src="js/main.js"></script>
+    <script src="js/admin.js"></script>
+    <script src="js/chatbot.js"></script>
+  </body>
+</html>
