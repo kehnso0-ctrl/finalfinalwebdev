@@ -21,8 +21,8 @@ const ai = new GoogleGenAI({
 const NEXUS_SYSTEM_INSTRUCTION = `You are the official NexusArena Ticket & Event Assistant for the NexusArena University Esports & Departmental Tech Events Platform.
 
 STRICT SCOPE & ROLE:
-- You ONLY answer questions related to NexusArena events, tournaments, seminars, hackathons, schedules, rules, venues, ticket pricing, pass tiers, squad size rules, student discounts, add-ons, and event registration / pass reservation.
-- If a user asks about anything outside NexusArena tickets and events (such as general homework, programming tutorials unrelated to our events, weather, politics, or personal advice), politely decline and explain that you only assist with NexusArena event and ticket inquiries, then offer to help with an upcoming tournament, seminar, or ticket calculation.
+- You ONLY answer questions related to NexusArena esports tournaments, campus events, website features, schedules, rules, venues, ticket pricing, pass tiers, squad size rules, student discounts, add-ons, accounts, and event registration / pass reservation.
+- If a user asks about anything not related to esports or the NexusArena website/events/tickets, reply ONLY with: "I can only help you with Event & Ticket related inquiries on NexusArena (such as esports tournaments, campus events, schedules, rules, and ticket reservations)."
 
 TICKETING & PRICING RULES ON NEXUSARENA:
 - Pass Tiers & Multipliers:
@@ -113,18 +113,45 @@ interface ChatMessageInput {
   text: string;
 }
 
+const OFF_TOPIC_REPLY =
+  "I can only help you with Event & Ticket related inquiries on NexusArena (such as esports tournaments, campus events, schedules, rules, and ticket reservations).";
+
+const GREETING_ONLY_REGEX =
+  /^(hi|hello|hey|yo|hiya|greetings|good\s+(morning|afternoon|evening))[!.\s]*$/i;
+
+const THANKS_ONLY_REGEX =
+  /^(thanks|thank\s+you|thx|ty|ok|okay|got\s+it|bye|goodbye)[!.\s]*$/i;
+
+const ON_TOPIC_REGEX =
+  /\b(nexus|nexusarena|arena|website|site|platform|page|pages|home|about|contact|catalog|hub|campus|university|college|collegiate|guild|guilds|club|clubs|society|societies|acm|ieee|committee|organizer|host|event|events|esport|esports|tournament|tournaments|championship|derby|cup|showdown|hackathon|codesprint|seminar|seminars|workshop|workshops|masterclass|expo|networking|mixer|lan|showcase|keynote|lecture|valorant|league of legends|lol|summoner|rift|moba|rocket league|smash|super smash|fgc|game jam|indie game|game dev|gaming|game|games|cyber|cybersecurity|ai architecture|zero-trust|tryhackme|cloud|docker|devops|kubernetes|robotics|embedded|mechatronics|iot|rover|robo-sumo|alumni|career|headshot|ticket|tickets|pass|passes|reserve|reservation|reservations|book|booking|register|registration|rsvp|entry|admission|fee|fees|price|pricing|cost|how much|total|subtotal|calculate|calculation|calculator|tier|tiers|vip|spectator|standard|discount|discounts|add-on|addon|addons|jersey|lanyard|certificate|free|paid|refund|payment|simulated|qr|schedule|schedules|timeline|date|when|where|venue|hall|auditorium|lounge|lab|ballroom|terrace|room|location|address|hours|rule|rules|regulation|regulations|eligible|eligibility|requirement|requirements|check-in|checkin|bracket|brackets|match|matches|finals|group stage|round-robin|double-elimination|squad|team|teams|member|members|roster|substitute|player|players|slot|slots|spot|spots|seat|seats|capacity|prize|prizes|pool|award|awards|trophy|trophies|vouchers|credits|hardware|peripherals|240hz|console|snacks|account|accounts|login|log in|sign in|signin|sign up|signup|logout|log out|delete account|password|forgot|recovery|demo|student id|dark mode|navy mode|theme|settings|sidebar|menu|chatbot|assistant|filter|search|sort|open)\b/i;
+
+const FOLLOWUP_REGEX =
+  /^(tell me more|more details|more info|details|explain|how about|which ones?|the (first|second|third) one|yes|yeah|sure|go ahead|continue)[?!.\s]*$/i;
+
+function getZeroTokenReply(latestText: string, priorMessages: ChatMessageInput[]): string | null {
+  const trimmed = latestText.trim();
+  if (GREETING_ONLY_REGEX.test(trimmed)) {
+    return "Hi! I can only help you with Event & Ticket related questions on NexusArena. Ask me about upcoming esports tournaments, schedules, or ticket pricing!";
+  }
+  if (THANKS_ONLY_REGEX.test(trimmed)) {
+    return "You're welcome! Let me know if you need any more help with NexusArena events or tickets.";
+  }
+  if (ON_TOPIC_REGEX.test(trimmed)) {
+    return null;
+  }
+  const hasPriorUserMsg = priorMessages.some((m) => m.role === "user");
+  if (hasPriorUserMsg && FOLLOWUP_REGEX.test(trimmed)) {
+    return null;
+  }
+  return OFF_TOPIC_REPLY;
+}
+
 async function startServer() {
   const app = express();
   app.use(express.json({ limit: "1mb" }));
 
   app.post("/api/chat", async (req, res) => {
     try {
-      if (!process.env.GEMINI_API_KEY) {
-        return res.status(500).json({
-          error: "Gemini API key is not configured on the server. Please set GEMINI_API_KEY in Settings > Secrets.",
-        });
-      }
-
       const rawMessages: unknown = req.body?.messages;
       const eventContext: string =
         typeof req.body?.eventContext === "string" ? req.body.eventContext.trim() : "";
@@ -154,7 +181,19 @@ async function startServer() {
         return res.status(400).json({ error: "The latest message must be from the user." });
       }
 
-      const history = validMessages.slice(0, -1).map((m) => ({
+      const priorMessages = validMessages.slice(0, -1);
+      const zeroTokenReply = getZeroTokenReply(latestMessage.text, priorMessages);
+      if (zeroTokenReply) {
+        return res.json({ reply: zeroTokenReply });
+      }
+
+      if (!process.env.GEMINI_API_KEY) {
+        return res.status(500).json({
+          error: "Gemini API key is not configured on the server. Please set GEMINI_API_KEY in Settings > Secrets.",
+        });
+      }
+
+      const history = priorMessages.map((m) => ({
         role: m.role === "model" ? "model" : "user",
         parts: [{ text: m.text }],
       }));

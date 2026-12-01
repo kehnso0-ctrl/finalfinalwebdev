@@ -628,13 +628,55 @@
     scrollToBottom();
   }
 
+  const OFF_TOPIC_REPLY =
+    'I can only help you with Event & Ticket related inquiries on NexusArena (such as esports tournaments, campus events, schedules, rules, and ticket reservations).';
+
+  const GREETING_ONLY_REGEX =
+    /^(hi|hello|hey|yo|hiya|greetings|good\s+(morning|afternoon|evening))[!.\s]*$/i;
+
+  const THANKS_ONLY_REGEX =
+    /^(thanks|thank\s+you|thx|ty|ok|okay|got\s+it|bye|goodbye)[!.\s]*$/i;
+
+  const ON_TOPIC_REGEX =
+    /\b(nexus|nexusarena|arena|website|site|platform|page|pages|home|about|contact|catalog|hub|campus|university|college|collegiate|guild|guilds|club|clubs|society|societies|acm|ieee|committee|organizer|host|event|events|esport|esports|tournament|tournaments|championship|derby|cup|showdown|hackathon|codesprint|seminar|seminars|workshop|workshops|masterclass|expo|networking|mixer|lan|showcase|keynote|lecture|valorant|league of legends|lol|summoner|rift|moba|rocket league|smash|super smash|fgc|game jam|indie game|game dev|gaming|game|games|cyber|cybersecurity|ai architecture|zero-trust|tryhackme|cloud|docker|devops|kubernetes|robotics|embedded|mechatronics|iot|rover|robo-sumo|alumni|career|headshot|ticket|tickets|pass|passes|reserve|reservation|reservations|book|booking|register|registration|rsvp|entry|admission|fee|fees|price|pricing|cost|how much|total|subtotal|calculate|calculation|calculator|tier|tiers|vip|spectator|standard|discount|discounts|add-on|addon|addons|jersey|lanyard|certificate|free|paid|refund|payment|simulated|qr|schedule|schedules|timeline|date|when|where|venue|hall|auditorium|lounge|lab|ballroom|terrace|room|location|address|hours|rule|rules|regulation|regulations|eligible|eligibility|requirement|requirements|check-in|checkin|bracket|brackets|match|matches|finals|group stage|round-robin|double-elimination|squad|team|teams|member|members|roster|substitute|player|players|slot|slots|spot|spots|seat|seats|capacity|prize|prizes|pool|award|awards|trophy|trophies|vouchers|credits|hardware|peripherals|240hz|console|snacks|account|accounts|login|log in|sign in|signin|sign up|signup|logout|log out|delete account|password|forgot|recovery|demo|student id|dark mode|navy mode|theme|settings|sidebar|menu|chatbot|assistant|filter|search|sort|open)\b/i;
+
+  const FOLLOWUP_REGEX =
+    /^(tell me more|more details|more info|details|explain|how about|which ones?|the (first|second|third) one|yes|yeah|sure|go ahead|continue)[?!.\s]*$/i;
+
+  function getClientZeroTokenReply(latestText, priorHistory) {
+    const trimmed = String(latestText || '').trim();
+    if (GREETING_ONLY_REGEX.test(trimmed)) {
+      return 'Hi! I can only help you with Event & Ticket related questions on NexusArena. Ask me about upcoming esports tournaments, schedules, or ticket pricing!';
+    }
+    if (THANKS_ONLY_REGEX.test(trimmed)) {
+      return "You're welcome! Let me know if you need any more help with NexusArena events or tickets.";
+    }
+    if (ON_TOPIC_REGEX.test(trimmed)) {
+      return null;
+    }
+    const hasPriorUser = Array.isArray(priorHistory) && priorHistory.some((m) => m.role === 'user');
+    if (hasPriorUser && FOLLOWUP_REGEX.test(trimmed)) {
+      return null;
+    }
+    return OFF_TOPIC_REPLY;
+  }
+
   async function sendUserMessage(text) {
     const input = document.getElementById('nexusChatInput');
     const sendBtn = document.getElementById('nexusChatSendBtn');
 
-    const history = loadHistory();
-    history.push({ role: 'user', text });
+    const priorHistory = loadHistory();
+    const history = [...priorHistory, { role: 'user', text }];
     saveHistory(history);
+
+    const instantReply = getClientZeroTokenReply(text, priorHistory);
+    if (instantReply) {
+      history.push({ role: 'model', text: instantReply });
+      saveHistory(history);
+      renderMessages();
+      if (input) input.focus();
+      return;
+    }
 
     isSending = true;
     if (input) input.disabled = true;
