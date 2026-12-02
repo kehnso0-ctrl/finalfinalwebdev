@@ -167,13 +167,45 @@ function initFormValidation() {
     const successBox = document.getElementById('contactSuccessAlert');
     const trackingEl = document.getElementById('contactTrackingCode');
 
+    if (isRegistration && typeof addTicketRecord === 'function') {
+      const currentUser = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
+      const selectedId = document.getElementById('targetEventSelect')?.value;
+      const attendeeCount = Math.max(1, parseInt(document.getElementById('contactAttendeeCount')?.value || '1', 10));
+      const ev = typeof getEventById === 'function' ? getEventById(selectedId) : null;
+
+      if (currentUser && ev) {
+        const totalPaid = (Number(ev.feePerPerson) || 0) * attendeeCount;
+        addTicketRecord(currentUser, {
+          bookingCode: trackingCode,
+          eventId: ev.id,
+          eventTitle: ev.title,
+          eventDate: ev.date,
+          eventTime: ev.time,
+          eventVenue: ev.venue,
+          category: ev.category,
+          categoryLabel: ev.categoryLabel,
+          tier: 'standard',
+          passesCount: attendeeCount,
+          jerseyAddon: false,
+          certAddon: false,
+          studentDiscount: false,
+          totalPaid,
+          source: 'Direct Registration',
+          status: 'Confirmed'
+        });
+        if (typeof window.refreshNexusSessionUI === 'function') {
+          window.refreshNexusSessionUI();
+        }
+      }
+    }
+
     if (successBox && trackingEl) {
       trackingEl.textContent = trackingCode;
       successBox.style.display = 'flex';
       successBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
-    showToast(isRegistration ? 'Registration simulated successfully!' : 'Inquiry sent successfully!', 'success');
+    showToast(isRegistration ? 'Registration saved to your Profile & Ticket History!' : 'Inquiry sent successfully!', 'success');
     form.reset();
     if (charCounter) charCounter.textContent = '0 / 500 characters';
     

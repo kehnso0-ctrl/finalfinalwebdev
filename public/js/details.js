@@ -261,11 +261,37 @@ function initReservationModal() {
       return;
     }
 
+    const esc = typeof escapeNexusHtml === 'function' ? escapeNexusHtml : (s => String(s || ''));
     const attendeeName = user.fullName || user.username;
     const attendeeEmail = user.email;
     const refCode = "NX-" + Math.floor(100000 + Math.random() * 900000);
 
     const totalStr = document.getElementById('calcFinalTotal')?.textContent || '$0.00';
+    const numericTotal = parseFloat(totalStr.replace(/[^0-9.]/g, '')) || 0;
+
+    if (typeof addTicketRecord === 'function' && currentEvent) {
+      addTicketRecord(user, {
+        bookingCode: refCode,
+        eventId: currentEvent.id,
+        eventTitle: currentEvent.title,
+        eventDate: currentEvent.date,
+        eventTime: currentEvent.time,
+        eventVenue: currentEvent.venue,
+        category: currentEvent.category,
+        categoryLabel: currentEvent.categoryLabel,
+        tier: selectedTier,
+        passesCount: teamMemberCount,
+        jerseyAddon: jerseyAddonChecked,
+        certAddon: certAddonChecked,
+        studentDiscount: studentDiscountChecked,
+        totalPaid: numericTotal,
+        source: 'Ticket Calculator',
+        status: 'Confirmed'
+      });
+      if (typeof window.refreshNexusSessionUI === 'function') {
+        window.refreshNexusSessionUI();
+      }
+    }
 
     const modalContent = document.getElementById('modalTicketDetails');
     if (modalContent) {
@@ -273,8 +299,8 @@ function initReservationModal() {
         <div class="ticket-pass">
           <div style="text-align: center; margin-bottom: 1rem;">
             <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--accent-cyan); font-weight: 700; letter-spacing: 0.1em;">Simulated Campus Entry Pass</div>
-            <h4 style="font-size: 1.25rem; margin-top: 0.25rem;">${currentEvent.title}</h4>
-            <div style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.25rem;">${currentEvent.date} · ${currentEvent.time}</div>
+            <h4 style="font-size: 1.25rem; margin-top: 0.25rem;">${esc(currentEvent.title)}</h4>
+            <div style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.25rem;">${esc(currentEvent.date)} · ${esc(currentEvent.time)}</div>
           </div>
 
           <div class="ticket-qr">
@@ -305,27 +331,27 @@ function initReservationModal() {
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; font-size: 0.8rem; border-top: 1px solid var(--border-subtle); padding-top: 0.75rem;">
             <div>
               <span style="color: var(--text-muted); display: block;">Primary Registrant:</span>
-              <strong style="color: var(--text-primary);">${attendeeName}</strong>
+              <strong style="color: var(--text-primary);">${esc(attendeeName)}</strong>
             </div>
             <div>
               <span style="color: var(--text-muted); display: block;">Email:</span>
-              <strong style="color: var(--text-primary); word-break: break-all;">${attendeeEmail}</strong>
+              <strong style="color: var(--text-primary); word-break: break-all;">${esc(attendeeEmail)}</strong>
             </div>
             <div>
               <span style="color: var(--text-muted); display: block;">Squad / Seats:</span>
-              <strong style="color: var(--text-primary);">${teamMemberCount} Pass(es)</strong>
+              <strong class="tabular-nums" style="color: var(--text-primary);">${teamMemberCount} Pass(es)</strong>
             </div>
             <div>
               <span style="color: var(--text-muted); display: block;">Tier:</span>
-              <strong style="color: var(--accent-cyan); text-transform: uppercase;">${selectedTier}</strong>
+              <strong style="color: var(--accent-cyan); text-transform: uppercase;">${esc(selectedTier)}</strong>
             </div>
             <div>
               <span style="color: var(--text-muted); display: block;">Booking Code:</span>
-              <strong class="tabular-nums" style="color: var(--accent-amber);">${refCode}</strong>
+              <strong class="tabular-nums" style="color: var(--accent-amber);">${esc(refCode)}</strong>
             </div>
             <div>
               <span style="color: var(--text-muted); display: block;">Total Simulated Paid:</span>
-              <strong class="tabular-nums" style="color: var(--accent-emerald); font-size: 0.95rem;">${totalStr}</strong>
+              <strong class="tabular-nums" style="color: var(--accent-emerald); font-size: 0.95rem;">${esc(totalStr)}</strong>
             </div>
           </div>
         </div>
@@ -344,7 +370,7 @@ function initReservationModal() {
   if (finishBtn) {
     finishBtn.addEventListener('click', () => {
       modal.classList.remove('open');
-      showToast("Ticket reservation successfully recorded! Check-in instructions sent to your email.", "success");
+      showToast("Ticket reservation saved to your Profile & Ticket History!", "success");
     });
   }
 

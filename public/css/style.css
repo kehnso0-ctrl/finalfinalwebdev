@@ -3470,6 +3470,162 @@ html.dark .demo-account-admin {
   }
 }
 
+/* ==========================================================================
+   Header Profile Menu & Ticket History Tracker Styles
+   ========================================================================== */
+.header-profile-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.36rem 0.72rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-medium);
+  background-color: var(--bg-surface-elevated);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+}
 
+.header-profile-link:hover,
+.header-profile-link.active {
+  border-color: var(--accent-primary);
+  background-color: rgba(68, 94, 130, 0.1);
+  color: var(--accent-primary);
+}
 
+.header-profile-tickets {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--accent-cyan);
+}
 
+html.dark .header-profile-link {
+  background-color: #132642;
+  border-color: #2e4d7d;
+  color: #f1f5f9;
+}
+
+html.dark .header-profile-link:hover,
+html.dark .header-profile-link.active {
+  border-color: #7ea7dc;
+  background-color: #1b345c;
+  color: #ffffff;
+}
+
+html.dark .header-profile-tickets {
+  color: #7ea7dc;
+}
+
+.profile-identity-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.profile-identity-main {
+  display: flex;
+  align-items: center;
+  gap: 1.15rem;
+}
+
+.profile-avatar-badge {
+  width: 60px;
+  height: 60px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, #132642, #445e82);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+html.dark .profile-avatar-badge {
+  background: linear-gradient(135deg, #25487c, #4f7fc4);
+  border-color: rgba(126, 167, 220, 0.45);
+}
+
+.profile-identity-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.profile-toolbar-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1rem;
+  align-items: center;
+}
+
+.profile-code-val {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--accent-primary);
+  letter-spacing: 0.02em;
+}
+
+html.dark .profile-code-val {
+  color: #9dc0ef;
+}
+
+.ticket-status-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ticket-status-text::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+.ticket-status-text.is-confirmed {
+  color: var(--accent-emerald);
+}
+
+.ticket-status-text.is-cancelled {
+  color: var(--accent-rose);
+}
+
+@media (max-width: 1024px) {
+  .profile-toolbar-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .profile-identity-card {
+    align-items: flex-start;
+  }
+  .profile-identity-actions {
+    width: 100%;
+  }
+  .profile-identity-actions .btn {
+    flex: 1 1 160px;
+    min-height: 44px;
+  }
+  .profile-avatar-badge {
+    width: 52px;
+    height: 52px;
+    font-size: 1.05rem;
+  }
+}

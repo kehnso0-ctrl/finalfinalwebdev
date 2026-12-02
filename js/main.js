@@ -284,11 +284,14 @@ function renderMobileSidebarAuth() {
 
   const user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
   const isAdmin = isCurrentUserAdmin();
+  const currentFile = window.location.pathname.split('/').pop() || 'index.html';
   if (user) {
     const safeName = escapeNexusHtml(user.fullName || user.username);
     const safeEmail = escapeNexusHtml(user.email || 'Campus Member');
     const safeId = escapeNexusHtml(user.studentId || 'Student Pass');
     const safeRole = escapeNexusHtml(isAdmin ? 'Officer Admin' : (user.role || 'Student Member'));
+    const userTickets = typeof getUserTicketHistory === 'function' ? getUserTicketHistory(user) : [];
+    const activeTicketCount = userTickets.filter(t => t.status !== 'Cancelled').length;
 
     container.innerHTML = `
       <div class="sidebar-user-card">
@@ -297,6 +300,7 @@ function renderMobileSidebarAuth() {
         <div class="sidebar-user-meta">${safeEmail}</div>
       </div>
       <div class="sidebar-auth-actions">
+        <a href="profile.html" class="btn btn-outline btn-block${currentFile === 'profile.html' ? ' active' : ''}">Profile &amp; Ticket History (${activeTicketCount})</a>
         ${isAdmin ? '<a href="admin.html" class="btn btn-primary btn-block">Officer Admin Dashboard</a>' : ''}
         <button type="button" id="mobileLogoutBtn" class="btn btn-secondary btn-block">Log Out</button>
         <button type="button" id="mobileDeleteAccountBtn" class="btn btn-danger-outline btn-block">Delete Account</button>
@@ -351,6 +355,18 @@ function initSettingsMenu() {
     </button>
     <div id="settingsDropdown" class="settings-dropdown" role="menu" aria-label="Site and account settings">
       <div id="settingsAccountCard" class="settings-account-card"></div>
+      <div id="settingsProfileSection" class="settings-section" style="display: none;">
+        <a href="profile.html" id="settingsProfileLink" class="settings-item" role="menuitem">
+          <span class="settings-item-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path><path d="M13 5v2"></path><path d="M13 17v2"></path><path d="M13 11v2"></path></svg>
+          </span>
+          <span class="settings-item-text">
+            <span class="settings-item-title">Profile &amp; Ticket History</span>
+            <span id="settingsProfileDesc" class="settings-item-desc">View passes &amp; booking codes</span>
+          </span>
+        </a>
+        <div class="settings-divider"></div>
+      </div>
       <div id="settingsAdminSection" class="settings-section" style="display: none;">
         <a href="admin.html" id="settingsAdminLink" class="settings-item" role="menuitem">
           <span class="settings-item-icon" aria-hidden="true">
@@ -466,6 +482,8 @@ function initSettingsMenu() {
 
 function updateSettingsDropdownUI() {
   const accountCard = document.getElementById('settingsAccountCard');
+  const profileSection = document.getElementById('settingsProfileSection');
+  const profileDesc = document.getElementById('settingsProfileDesc');
   const adminSection = document.getElementById('settingsAdminSection');
   const logoutBtn = document.getElementById('settingsLogoutBtn');
   const deleteBtn = document.getElementById('settingsDeleteAccountBtn');
@@ -474,6 +492,17 @@ function updateSettingsDropdownUI() {
 
   const user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
   const isAdmin = isCurrentUserAdmin();
+
+  if (profileSection) {
+    profileSection.style.display = user ? 'flex' : 'none';
+  }
+  if (profileDesc && user) {
+    const userTickets = typeof getUserTicketHistory === 'function' ? getUserTicketHistory(user) : [];
+    const activeCount = userTickets.filter(t => t.status !== 'Cancelled').length;
+    profileDesc.textContent = activeCount === 1
+      ? '1 active pass · Track history'
+      : `${activeCount} active passes · Track history`;
+  }
 
   if (adminSection) {
     adminSection.style.display = isAdmin ? 'flex' : 'none';
@@ -769,20 +798,23 @@ function initAuthHeader() {
   const currentFile = window.location.pathname.split('/').pop() || 'index.html';
 
   if (user) {
+    const userTickets = typeof getUserTicketHistory === 'function' ? getUserTicketHistory(user) : [];
+    const activeTicketCount = userTickets.filter(t => t.status !== 'Cancelled').length;
     const adminBtnHtml = isAdmin
-      ? `<a href="admin.html" class="btn btn-outline btn-sm${currentFile === 'admin.html' ? ' active' : ''}" title="Manage organization events">Admin Dashboard</a>`
+      ? `<a href="admin.html" class="btn btn-outline btn-sm${currentFile === 'admin.html' ? ' active' : ''}" title="Manage organization events">Admin</a>`
       : '';
     const roleSuffix = isAdmin
       ? ` <span style="font-size: 0.72rem; font-weight: 700; color: var(--accent-cyan); text-transform: uppercase; letter-spacing: 0.04em;">· Officer</span>`
       : '';
 
     authContainer.innerHTML = `
-      <div style="display: flex; align-items: center; gap: 0.65rem;">
+      <div style="display: flex; align-items: center; gap: 0.55rem;">
+        <a href="profile.html" class="header-profile-link${currentFile === 'profile.html' ? ' active' : ''}" title="Open Profile & Ticket History">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+          <span class="header-profile-name">${escapeNexusHtml(user.fullName || user.username)}</span>${roleSuffix}
+          <span class="header-profile-tickets tabular-nums">· ${activeTicketCount} ${activeTicketCount === 1 ? 'Ticket' : 'Tickets'}</span>
+        </a>
         ${adminBtnHtml}
-        <span style="font-size: 0.85rem; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 0.4rem;">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-          <strong style="color: var(--text-primary); font-weight: 600;">${escapeNexusHtml(user.fullName || user.username)}</strong>${roleSuffix}
-        </span>
         <button id="logoutBtn" class="btn btn-secondary btn-sm" title="Sign out of account">Sign Out</button>
       </div>
     `;

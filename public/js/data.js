@@ -240,6 +240,9 @@ function deleteCurrentAccount() {
   }
 
   inMemoryCurrentUser = null;
+  if (typeof clearTicketHistoryForUser === 'function') {
+    clearTicketHistoryForUser(current);
+  }
   return { ok: true, deletedUser: current };
 }
 
@@ -706,4 +709,262 @@ function getEventById(id) {
   if (!id) return events[0];
   const found = events.find(e => e.id === id);
   return found || events[0];
+}
+
+// ============================================================================
+// Per-User Ticket History Store (LocalStorage + In-Memory Fallback)
+// ============================================================================
+const NEXUS_TICKETS_STORAGE_KEY = 'nexus_ticket_history';
+const NEXUS_TICKETS_SEEDED_KEY = 'nexus_tickets_v1_seeded';
+
+const DEFAULT_SAMPLE_TICKETS = [
+  {
+    ownerKey: 'alex@campus.edu',
+    ownerName: 'Alex Rivera',
+    ownerEmail: 'alex@campus.edu',
+    bookingCode: 'NX-482910',
+    eventId: 'valorant-collegiate-championship',
+    eventTitle: 'Valorant Collegiate Championship 2026',
+    eventDate: 'November 14, 2026',
+    eventTime: '10:00 AM - 8:00 PM EST',
+    eventVenue: 'Main Campus Arena & Esports Complex',
+    category: 'esports',
+    categoryLabel: 'Esports Tournament',
+    tier: 'standard',
+    passesCount: 5,
+    jerseyAddon: true,
+    certAddon: false,
+    studentDiscount: true,
+    totalPaid: 138.75,
+    status: 'Confirmed',
+    source: 'Ticket Calculator',
+    reservedAt: '2026-10-18T14:22:00.000Z'
+  },
+  {
+    ownerKey: 'alex@campus.edu',
+    ownerName: 'Alex Rivera',
+    ownerEmail: 'alex@campus.edu',
+    bookingCode: 'REG-319402',
+    eventId: 'campus-hackathon-2026',
+    eventTitle: 'Campus CodeSprint Hackathon 2026',
+    eventDate: 'November 21-22, 2026',
+    eventTime: '36-Hour Overnight Sprint (Starts Sat 9:00 AM)',
+    eventVenue: 'Engineering & Computer Science Innovation Hall',
+    category: 'tech',
+    categoryLabel: 'Tech Hackathon',
+    tier: 'standard',
+    passesCount: 3,
+    jerseyAddon: false,
+    certAddon: false,
+    studentDiscount: false,
+    totalPaid: 0,
+    status: 'Confirmed',
+    source: 'Direct Registration',
+    reservedAt: '2026-10-24T09:45:00.000Z'
+  },
+  {
+    ownerKey: 'guest@campus.edu',
+    ownerName: 'Demo Guest',
+    ownerEmail: 'guest@campus.edu',
+    bookingCode: 'NX-771204',
+    eventId: 'super-smash-ultimate-cup',
+    eventTitle: 'Super Smash Bros. Ultimate Open',
+    eventDate: 'January 30, 2027',
+    eventTime: '12:00 PM - 7:00 PM EST',
+    eventVenue: 'Student Activity Center Room 101',
+    category: 'esports',
+    categoryLabel: 'Esports Tournament',
+    tier: 'vip',
+    passesCount: 1,
+    jerseyAddon: false,
+    certAddon: true,
+    studentDiscount: true,
+    totalPaid: 11.38,
+    status: 'Confirmed',
+    source: 'Ticket Calculator',
+    reservedAt: '2026-10-29T16:10:00.000Z'
+  },
+  {
+    ownerKey: 'admin@campus.edu',
+    ownerName: 'Marcus Vance',
+    ownerEmail: 'admin@campus.edu',
+    bookingCode: 'NX-901540',
+    eventId: 'cyber-defense-summit',
+    eventTitle: 'Cyber Defense & AI Architecture Summit',
+    eventDate: 'November 28, 2026',
+    eventTime: '1:00 PM - 5:30 PM EST',
+    eventVenue: 'Auditorium Hall B & Virtual Live Stream',
+    category: 'seminars',
+    categoryLabel: 'Tech Seminar',
+    tier: 'standard',
+    passesCount: 1,
+    jerseyAddon: false,
+    certAddon: true,
+    studentDiscount: true,
+    totalPaid: 9.25,
+    status: 'Confirmed',
+    source: 'Ticket Calculator',
+    reservedAt: '2026-10-20T11:05:00.000Z'
+  },
+  {
+    ownerKey: 'sarah@univ.edu',
+    ownerName: 'Sarah Chen',
+    ownerEmail: 'sarah@univ.edu',
+    bookingCode: 'REG-514288',
+    eventId: 'cloud-devops-masterclass',
+    eventTitle: 'Cloud Infrastructure & Docker Masterclass',
+    eventDate: 'December 16, 2026',
+    eventTime: '2:00 PM - 5:00 PM EST',
+    eventVenue: 'Computer Lab 402 & Google Meet',
+    category: 'seminars',
+    categoryLabel: 'Tech Seminar',
+    tier: 'standard',
+    passesCount: 2,
+    jerseyAddon: false,
+    certAddon: false,
+    studentDiscount: false,
+    totalPaid: 0,
+    status: 'Confirmed',
+    source: 'Direct Registration',
+    reservedAt: '2026-10-26T15:30:00.000Z'
+  }
+];
+
+function cloneTicketList(list) {
+  return JSON.parse(JSON.stringify(Array.isArray(list) ? list : []));
+}
+
+let inMemoryTicketHistory = cloneTicketList(DEFAULT_SAMPLE_TICKETS);
+
+function getUserTicketOwnerKey(user) {
+  if (!user) return '';
+  return String(user.email || user.username || '').trim().toLowerCase();
+}
+
+function getAllTicketRecords() {
+  if (isLocalStorageAvailable()) {
+    try {
+      const stored = localStorage.getItem(NEXUS_TICKETS_STORAGE_KEY);
+      if (stored === null) {
+        const seeded = cloneTicketList(DEFAULT_SAMPLE_TICKETS);
+        localStorage.setItem(NEXUS_TICKETS_STORAGE_KEY, JSON.stringify(seeded));
+        localStorage.setItem(NEXUS_TICKETS_SEEDED_KEY, '1');
+        inMemoryTicketHistory = cloneTicketList(seeded);
+        return seeded;
+      }
+      let parsed = JSON.parse(stored);
+      if (!Array.isArray(parsed)) parsed = [];
+
+      if (localStorage.getItem(NEXUS_TICKETS_SEEDED_KEY) !== '1') {
+        DEFAULT_SAMPLE_TICKETS.forEach((sample) => {
+          if (!parsed.some((t) => t.bookingCode === sample.bookingCode)) {
+            parsed.push({ ...sample });
+          }
+        });
+        localStorage.setItem(NEXUS_TICKETS_STORAGE_KEY, JSON.stringify(parsed));
+        localStorage.setItem(NEXUS_TICKETS_SEEDED_KEY, '1');
+      }
+
+      inMemoryTicketHistory = cloneTicketList(parsed);
+      return parsed;
+    } catch (e) {
+      console.warn('Ticket history read error, using memory store:', e);
+    }
+  }
+  return cloneTicketList(inMemoryTicketHistory);
+}
+
+function saveAllTicketRecords(records) {
+  const safe = cloneTicketList(records);
+  inMemoryTicketHistory = safe;
+  if (isLocalStorageAvailable()) {
+    try {
+      localStorage.setItem(NEXUS_TICKETS_STORAGE_KEY, JSON.stringify(safe));
+    } catch (e) {
+      console.warn('Failed to persist ticket history:', e);
+    }
+  }
+  return cloneTicketList(safe);
+}
+
+function getUserTicketHistory(user) {
+  const key = getUserTicketOwnerKey(user);
+  if (!key) return [];
+  const email = String(user.email || '').trim().toLowerCase();
+  const username = String(user.username || '').trim().toLowerCase();
+  return getAllTicketRecords()
+    .filter((item) => {
+      const itemKey = String(item.ownerKey || '').trim().toLowerCase();
+      const itemEmail = String(item.ownerEmail || '').trim().toLowerCase();
+      return itemKey === key || (email && itemEmail === email) || (username && itemKey === username);
+    })
+    .sort((a, b) => new Date(b.reservedAt || 0).getTime() - new Date(a.reservedAt || 0).getTime());
+}
+
+function addTicketRecord(user, payload) {
+  const ownerKey = getUserTicketOwnerKey(user);
+  if (!ownerKey || !payload) return null;
+
+  const record = {
+    ownerKey,
+    ownerName: String(user.fullName || user.username || 'Campus Member').trim(),
+    ownerEmail: String(user.email || '').trim(),
+    bookingCode: String(payload.bookingCode || ('NX-' + Math.floor(100000 + Math.random() * 900000))).trim(),
+    eventId: String(payload.eventId || '').trim(),
+    eventTitle: String(payload.eventTitle || 'Campus Event').trim(),
+    eventDate: String(payload.eventDate || 'TBA').trim(),
+    eventTime: String(payload.eventTime || 'TBA').trim(),
+    eventVenue: String(payload.eventVenue || 'Main Campus Venue').trim(),
+    category: String(payload.category || 'esports').trim(),
+    categoryLabel: String(payload.categoryLabel || 'Campus Event').trim(),
+    tier: String(payload.tier || 'standard').trim().toLowerCase(),
+    passesCount: Math.max(1, parseInt(payload.passesCount, 10) || 1),
+    jerseyAddon: Boolean(payload.jerseyAddon),
+    certAddon: Boolean(payload.certAddon),
+    studentDiscount: Boolean(payload.studentDiscount),
+    totalPaid: Math.max(0, Number(payload.totalPaid) || 0),
+    status: payload.status === 'Cancelled' ? 'Cancelled' : 'Confirmed',
+    source: String(payload.source || 'Ticket Calculator').trim(),
+    reservedAt: payload.reservedAt || new Date().toISOString()
+  };
+
+  const all = getAllTicketRecords();
+  all.unshift(record);
+  saveAllTicketRecords(all);
+  return record;
+}
+
+function cancelUserTicket(user, bookingCode) {
+  const key = getUserTicketOwnerKey(user);
+  if (!key || !bookingCode) return { ok: false, reason: 'Invalid ticket reference.' };
+  const email = String(user.email || '').trim().toLowerCase();
+  const all = getAllTicketRecords();
+  const idx = all.findIndex((item) => {
+    const itemKey = String(item.ownerKey || '').trim().toLowerCase();
+    const itemEmail = String(item.ownerEmail || '').trim().toLowerCase();
+    const belongs = itemKey === key || (email && itemEmail === email);
+    return belongs && item.bookingCode === bookingCode;
+  });
+  if (idx === -1) return { ok: false, reason: 'Ticket record not found.' };
+
+  all[idx] = {
+    ...all[idx],
+    status: 'Cancelled',
+    cancelledAt: new Date().toISOString()
+  };
+  saveAllTicketRecords(all);
+  return { ok: true, ticket: all[idx] };
+}
+
+function clearTicketHistoryForUser(user) {
+  const key = getUserTicketOwnerKey(user);
+  if (!key) return;
+  const email = String(user.email || '').trim().toLowerCase();
+  const all = getAllTicketRecords();
+  const remaining = all.filter((item) => {
+    const itemKey = String(item.ownerKey || '').trim().toLowerCase();
+    const itemEmail = String(item.ownerEmail || '').trim().toLowerCase();
+    return itemKey !== key && !(email && itemEmail === email);
+  });
+  saveAllTicketRecords(remaining);
 }

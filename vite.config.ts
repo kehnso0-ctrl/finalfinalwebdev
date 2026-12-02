@@ -23,6 +23,7 @@ export default defineConfig(() => {
           signup: path.resolve(__dirname, 'signup.html'),
           forgotPassword: path.resolve(__dirname, 'forgot-password.html'),
           admin: path.resolve(__dirname, 'admin.html'),
+          profile: path.resolve(__dirname, 'profile.html'),
         },
       },
     },

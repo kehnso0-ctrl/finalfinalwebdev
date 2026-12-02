@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Profile &amp; Ticket History | NexusArena Campus Events</title>
+    <meta name="description" content="Track your NexusArena event ticket reservations, digital QR entry passes, squad seats, and booking history." />
+    <link rel="icon" type="image/png" href="/assets/aistudio/nexusarenalogo_6cfb3c5e.png" />
+    <script>try{if(localStorage.getItem('nexus_theme_mode')==='dark'){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark';}if(sessionStorage.getItem('nexus_page_transition')==='1'){document.documentElement.classList.add('nexus-entering');}}catch(e){}</script>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <!-- Top Bar Navigation -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="index.html" class="brand-logo">
+          <div class="brand-icon"><img src="/assets/aistudio/nexusarenalogo_6cfb3c5e.png" alt="NexusArena Logo" /></div>
+          <span>NexusArena</span>
+          <span class="brand-badge">Campus</span>
+        </a>
+
+        <nav class="site-nav">
+          <a href="index.html" class="nav-link">Home</a>
+          <a href="about.html" class="nav-link">About</a>
+          <a href="events.html" class="nav-link">Events &amp; Tickets</a>
+          <a href="details.html?id=valorant-collegiate-championship" class="nav-link">Featured Event</a>
+          <a href="contact.html" class="nav-link">Contact &amp; Register</a>
+        </nav>
+
+        <div class="header-actions">
+          <div id="headerAuth" style="display: flex; align-items: center; gap: 0.5rem;">
+            <a href="login.html" class="btn btn-secondary btn-sm">Sign In</a>
+            <a href="signup.html" class="btn btn-primary btn-sm">Sign Up</a>
+          </div>
+          <button id="mobileMenuToggle" class="mobile-menu-btn" aria-label="Toggle navigation menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Mobile Drawer -->
+    <div id="mobileNav" class="mobile-nav">
+      <a href="index.html" class="nav-link">Home</a>
+      <a href="about.html" class="nav-link">About Us</a>
+      <a href="events.html" class="nav-link">Events &amp; Tournaments</a>
+      <a href="details.html?id=valorant-collegiate-championship" class="nav-link">Tournament Details</a>
+      <a href="contact.html" class="nav-link">Contact &amp; Registration</a>
+      <a href="login.html" class="nav-link">Sign In</a>
+      <a href="signup.html" class="nav-link">Sign Up</a>
+    </div>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <div class="container">
+        <!-- Sign-In Required Gate -->
+        <section id="profileAccessGate" class="admin-access-gate" style="display: none;">
+          <div class="card card-body admin-gate-card">
+            <div class="admin-gate-icon" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            </div>
+            <div class="metadata-row" style="justify-content: center; margin-bottom: 0.5rem;">
+              <span class="category-kicker tech">Member Profile &amp; Passes</span>
+            </div>
+            <h1 style="font-size: clamp(1.5rem, 3vw, 2rem); margin-bottom: 0.75rem;">Sign In to View Your Ticket History</h1>
+            <p style="max-width: 520px; margin: 0 auto 1.5rem;">
+              Log in to your NexusArena student or officer account to view reserved campus passes, QR check-in codes, squad seat counts, and past registrations.
+            </p>
+            <div style="display: flex; justify-content: center; gap: 0.75rem; flex-wrap: wrap;">
+              <button type="button" id="profileGateLoginBtn" class="btn btn-primary btn-lg">Sign In to My Profile &rarr;</button>
+              <a href="events.html" class="btn btn-secondary btn-lg">Browse Campus Events</a>
+            </div>
+          </div>
+        </section>
+
+        <!-- Authenticated Profile & Ticket History Workspace -->
+        <section id="profileWorkspace" style="display: none;">
+          <!-- Profile Identity Card -->
+          <div class="card card-body profile-identity-card">
+            <div class="profile-identity-main">
+              <div id="profileAvatarBadge" class="profile-avatar-badge" aria-hidden="true">AR</div>
+              <div>
+                <div class="metadata-row" style="margin-bottom: 0.35rem;">
+                  <span id="profileRoleKicker" class="category-kicker esports">Student Member</span>
+                  <span class="metadata-separator">·</span>
+                  <span id="profileUsernameMeta">@alex_esports</span>
+                  <span class="metadata-separator">·</span>
+                  <span id="profileStudentIdMeta" class="tabular-nums">CS-2024-8821</span>
+                </div>
+                <h1 id="profileFullName" style="font-size: clamp(1.6rem, 3vw, 2.2rem); margin-bottom: 0.25rem;">Alex Rivera</h1>
+                <p id="profileEmailMeta" style="font-size: 0.92rem; margin: 0; color: var(--text-secondary);">alex@campus.edu</p>
+              </div>
+            </div>
+
+            <div class="profile-identity-actions">
+              <a id="profileAdminLink" href="admin.html" class="btn btn-outline" style="display: none; white-space: nowrap;">
+                Officer Admin Dashboard
+              </a>
+              <a href="events.html" class="btn btn-primary" style="white-space: nowrap;">
+                + Reserve New Pass
+              </a>
+            </div>
+          </div>
+
+          <!-- Summary KPI Strip -->
+          <div class="admin-kpi-grid">
+            <div class="card card-body admin-kpi-card">
+              <div class="admin-kpi-label">Total Reservations</div>
+              <div id="profileKpiTotal" class="admin-kpi-value tabular-nums">0</div>
+              <div class="admin-kpi-sub">All bookings under your account</div>
+            </div>
+            <div class="card card-body admin-kpi-card">
+              <div class="admin-kpi-label">Active Confirmed Passes</div>
+              <div id="profileKpiConfirmed" class="admin-kpi-value tabular-nums" style="color: var(--accent-emerald);">0</div>
+              <div class="admin-kpi-sub">Ready for arena QR check-in</div>
+            </div>
+            <div class="card card-body admin-kpi-card">
+              <div class="admin-kpi-label">Active Squad &amp; Entry Seats</div>
+              <div id="profileKpiSeats" class="admin-kpi-value tabular-nums" style="color: var(--accent-cyan);">0</div>
+              <div class="admin-kpi-sub">Total participant passes held</div>
+            </div>
+            <div class="card card-body admin-kpi-card">
+              <div class="admin-kpi-label">Total Simulated Spend</div>
+              <div id="profileKpiSpend" class="admin-kpi-value tabular-nums">$0.00</div>
+              <div class="admin-kpi-sub">Across active confirmed bookings</div>
+            </div>
+          </div>
+
+          <!-- Ticket History Header & Filter Bar -->
+          <div class="card admin-toolbar-card">
+            <div class="profile-toolbar-grid">
+              <div class="input-wrapper">
+                <input
+                  type="search"
+                  id="profileTicketSearch"
+                  class="form-input"
+                  placeholder="Search by booking code (NX-...), event title, or venue..."
+                  aria-label="Search ticket history"
+                />
+                <span class="input-addon-right" style="pointer-events: none;">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                </span>
+              </div>
+
+              <div class="admin-toolbar-controls">
+                <select id="profileStatusFilter" class="form-select" aria-label="Filter by booking status">
+                  <option value="all">All Statuses</option>
+                  <option value="Confirmed">Confirmed Only</option>
+                  <option value="Cancelled">Cancelled Only</option>
+                </select>
+                <select id="profileCategoryFilter" class="form-select" aria-label="Filter by event category">
+                  <option value="all">All Categories</option>
+                  <option value="esports">Esports</option>
+                  <option value="tech">Tech &amp; Hackathons</option>
+                  <option value="seminars">Seminars</option>
+                  <option value="social">Social &amp; LAN</option>
+                </select>
+                <span id="profileResultsCount" class="tabular-nums admin-results-count">0 tickets</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ticket History Table Card -->
+          <div class="card admin-table-card">
+            <div id="profileTableWrap" class="admin-table-wrap">
+              <table class="admin-table profile-ticket-table">
+                <thead>
+                  <tr>
+                    <th>Booking Code &amp; Source</th>
+                    <th>Event &amp; Venue</th>
+                    <th>Event Schedule</th>
+                    <th class="num-col">Tier &amp; Passes</th>
+                    <th class="num-col">Total Paid</th>
+                    <th>Status</th>
+                    <th class="actions-col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="profileTicketsTableBody">
+                  <!-- Rendered dynamically by profile.js -->
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Empty State: Zero Tickets Overall -->
+            <div id="profileNoTicketsState" class="admin-empty-state" style="display: none;">
+              <h3 style="margin-bottom: 0.4rem;">No ticket reservations yet</h3>
+              <p style="font-size: 0.9rem; margin-bottom: 1.25rem;">
+                Reserve passes from any event page or submit a Direct Event Registration to start tracking your entry passes here.
+              </p>
+              <div style="display: flex; justify-content: center; gap: 0.75rem; flex-wrap: wrap;">
+                <a href="events.html" class="btn btn-primary btn-sm">Explore Events &amp; Reserve Passes &rarr;</a>
+                <a href="contact.html" class="btn btn-secondary btn-sm">Direct Event Registration</a>
+              </div>
+            </div>
+
+            <!-- Empty State: Filter Mismatch -->
+            <div id="profileEmptyFilterState" class="admin-empty-state" style="display: none;">
+              <h3 style="margin-bottom: 0.4rem;">No tickets match your current filter</h3>
+              <p style="font-size: 0.9rem; margin-bottom: 1.25rem;">
+                Try adjusting your booking code search or resetting the status and category filters.
+              </p>
+              <button type="button" id="profileClearFiltersBtn" class="btn btn-secondary btn-sm">Clear Filters</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- View Digital Pass & QR Code Modal -->
+    <div id="profilePassModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="profilePassModalTitle">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="profilePassModalTitle" style="font-size: 1.15rem; color: var(--text-primary);">Digital Campus Entry Pass</h3>
+          <button type="button" id="closeProfilePassBtn" aria-label="Close entry pass" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.5rem; line-height: 1; min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center;">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div id="profilePassModalBody"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="window.print()">Print Simulated Pass</button>
+          <a id="profilePassEventLink" href="details.html" class="btn btn-outline btn-sm">Event Details</a>
+          <button type="button" id="doneProfilePassBtn" class="btn btn-primary btn-sm">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cancel Reservation Confirmation Modal -->
+    <div id="cancelTicketModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cancelTicketModalTitle">
+      <div class="modal-card" style="max-width: 460px;">
+        <div class="modal-header">
+          <h3 id="cancelTicketModalTitle" style="font-size: 1.15rem; color: var(--text-primary);">Cancel Ticket Reservation?</h3>
+          <button type="button" id="closeCancelTicketBtn" aria-label="Close cancellation prompt" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.5rem; line-height: 1; min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center;">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div id="cancelTicketSummary" class="delete-account-summary"></div>
+          <p style="font-size: 0.9rem; color: var(--text-secondary); margin: 0;">
+            This will mark your simulated booking as <strong>Cancelled</strong> in your ticket history. The booking record stays logged for your reference.
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="keepTicketBtn" class="btn btn-secondary">Keep Reservation</button>
+          <button type="button" id="confirmCancelTicketBtn" class="btn btn-danger">Confirm Cancellation</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-col">
+            <a href="index.html" class="brand-logo" style="margin-bottom: 1rem;">
+              <div class="brand-icon"><img src="/assets/aistudio/nexusarenalogo_6cfb3c5e.png" alt="NexusArena Logo" /></div>
+              <span>NexusArena</span>
+            </a>
+            <p style="font-size: 0.875rem; max-width: 320px; color: var(--text-secondary); margin-bottom: 1rem;">
+              University Event Management and Ticket Reservation platform for campus esports leagues and departmental tech societies.
+            </p>
+          </div>
+
+          <div class="footer-col">
+            <h4>Main Pages</h4>
+            <ul class="footer-links">
+              <li><a href="index.html" class="footer-link">Home Page</a></li>
+              <li><a href="about.html" class="footer-link">About Organization</a></li>
+              <li><a href="events.html" class="footer-link">Events &amp; Tickets</a></li>
+              <li><a href="contact.html" class="footer-link">Contact &amp; Registration</a></li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h4>Account Access</h4>
+            <ul class="footer-links">
+              <li><a href="login.html" class="footer-link">Member Sign In</a></li>
+              <li><a href="signup.html" class="footer-link">Create Account</a></li>
+              <li><a href="profile.html" class="footer-link">My Profile &amp; Tickets</a></li>
+              <li><a href="admin.html" class="footer-link">Officer Admin Dashboard</a></li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h4>Campus Support</h4>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.5rem;">
+              Student Union Suite 304<br>
+              Direct Email: tickets@campus-arena.edu
+            </p>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <div>© <span id="currentYear">2026</span> NexusArena University Platform.</div>
+          <div style="display: flex; gap: 1.5rem;">
+            <a href="index.html" class="footer-link">Home</a>
+            <a href="events.html" class="footer-link">Events</a>
+            <a href="profile.html" class="footer-link">My Profile</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <script src="js/data.js"></script>
+    <script src="js/main.js"></script>
+    <script src="js/profile.js"></script>
+    <script src="js/chatbot.js"></script>
+  </body>
+</html>
