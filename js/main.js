@@ -15,6 +15,7 @@ function escapeNexusHtml(str) {
 
 document.addEventListener('DOMContentLoaded', () => {
   initThemeSync();
+  initLiveHeaderClock();
   initHomeFeaturedEvents();
   initNavigation();
   initSettingsMenu();
@@ -36,6 +37,63 @@ function isCurrentUserAdmin() {
   const user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
   if (!user) return false;
   return typeof isAdminUser === 'function' ? isAdminUser(user) : Boolean(user.isAdmin);
+}
+
+function initLiveHeaderClock() {
+  const headerInner = document.querySelector('.site-header .header-inner');
+  if (!headerInner || document.getElementById('headerLiveClock')) return;
+
+  const brandLogo = headerInner.querySelector('.brand-logo');
+  const leftGroup = document.createElement('div');
+  leftGroup.className = 'header-left';
+
+  const clockEl = document.createElement('div');
+  clockEl.id = 'headerLiveClock';
+  clockEl.className = 'header-live-clock';
+  clockEl.setAttribute('aria-label', 'Current local date and time');
+  clockEl.innerHTML = `
+    <time id="headerClockTime" class="header-clock-time tabular-nums"></time>
+    <span id="headerClockDate" class="header-clock-date"></span>
+  `;
+
+  leftGroup.appendChild(clockEl);
+  if (brandLogo) {
+    headerInner.insertBefore(leftGroup, brandLogo);
+    leftGroup.appendChild(brandLogo);
+  } else {
+    headerInner.prepend(leftGroup);
+  }
+
+  const timeEl = document.getElementById('headerClockTime');
+  const dateEl = document.getElementById('headerClockDate');
+
+  function updateClock() {
+    const now = new Date();
+    if (timeEl) {
+      timeEl.textContent = now.toLocaleTimeString([], {
+        hour: 'numeric',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true
+      });
+      timeEl.setAttribute('datetime', now.toISOString());
+    }
+    if (dateEl) {
+      dateEl.textContent = now.toLocaleDateString([], {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric'
+      });
+    }
+  }
+
+  updateClock();
+  const msUntilNextSecond = 1000 - (Date.now() % 1000);
+  setTimeout(() => {
+    updateClock();
+    setInterval(updateClock, 1000);
+  }, msUntilNextSecond);
 }
 
 function initHomeFeaturedEvents() {
