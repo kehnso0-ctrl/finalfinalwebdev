@@ -95,8 +95,8 @@ function loadEventDetails() {
   const baseFeeLabel = document.getElementById('calcBaseFeeLabel');
   if (baseFeeLabel) {
     baseFeeLabel.textContent = currentEvent.feePerPerson === 0 
-      ? 'Free Admission ($0.00)' 
-      : `$${currentEvent.feePerPerson.toFixed(2)} / participant`;
+      ? 'Free Admission (₱0.00)' 
+      : `₱${currentEvent.feePerPerson.toFixed(2)} / participant`;
   }
 
   // Initialize team counter bounds
@@ -214,13 +214,13 @@ function updateTotalCalculation() {
   const totalAmountEl = document.getElementById('calcFinalTotal');
 
   if (subtotalEl) {
-    subtotalEl.textContent = `$${subtotal.toFixed(2)}`;
+    subtotalEl.textContent = `₱${subtotal.toFixed(2)}`;
   }
 
   if (discountEl && discountAmountEl) {
     if (discountAmount > 0) {
       discountEl.style.display = 'flex';
-      discountAmountEl.textContent = `-$${discountAmount.toFixed(2)}`;
+      discountAmountEl.textContent = `-₱${discountAmount.toFixed(2)}`;
     } else {
       discountEl.style.display = 'none';
     }
@@ -229,14 +229,14 @@ function updateTotalCalculation() {
   if (addonsRow && addonsAmountEl) {
     if (addonsTotal > 0) {
       addonsRow.style.display = 'flex';
-      addonsAmountEl.textContent = `+$${addonsTotal.toFixed(2)}`;
+      addonsAmountEl.textContent = `+₱${addonsTotal.toFixed(2)}`;
     } else {
       addonsRow.style.display = 'none';
     }
   }
 
   if (totalAmountEl) {
-    totalAmountEl.textContent = `$${finalTotal.toFixed(2)}`;
+    totalAmountEl.textContent = `₱${finalTotal.toFixed(2)}`;
   }
 }
 
@@ -266,7 +266,7 @@ function initReservationModal() {
     const attendeeEmail = user.email;
     const refCode = "NX-" + Math.floor(100000 + Math.random() * 900000);
 
-    const totalStr = document.getElementById('calcFinalTotal')?.textContent || '$0.00';
+    const totalStr = document.getElementById('calcFinalTotal')?.textContent || '₱0.00';
     const numericTotal = parseFloat(totalStr.replace(/[^0-9.]/g, '')) || 0;
 
     if (typeof addTicketRecord === 'function' && currentEvent) {

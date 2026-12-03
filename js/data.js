@@ -305,7 +305,7 @@ const DEFAULT_CAMPUS_EVENTS = [
       "Strict zero-tolerance policy against toxic conduct, cheating software, and macro exploits.",
       "All players must check in at the Tournament Desk 30 minutes prior to their designated match."
     ],
-    prizes: "$2,500 Prize Pool + Custom Departmental Trophy + High-End Gaming Peripherals"
+    prizes: "₱2,500 Prize Pool + Custom Departmental Trophy + High-End Gaming Peripherals"
   },
   {
     id: "campus-hackathon-2026",
@@ -336,7 +336,7 @@ const DEFAULT_CAMPUS_EVENTS = [
       "Teams can comprise 1 to 4 students across any academic year or degree program.",
       "Each team must submit a GitHub repo link and a 2-minute demonstration video."
     ],
-    prizes: "$3,000 Grand Prize + Incubation Grants + Industry Internship Interviews"
+    prizes: "₱3,000 Grand Prize + Incubation Grants + Industry Internship Interviews"
   },
   {
     id: "cyber-defense-summit",
@@ -395,7 +395,7 @@ const DEFAULT_CAMPUS_EVENTS = [
       "Players must use their own personal peripherals (mouse, keyboard, headset).",
       "Standard pause regulations: max 10 minutes total technical pause per squad."
     ],
-    prizes: "$1,200 Cash Pool + Custom Engraved Medals + RP Vouchers"
+    prizes: "₱1,200 Cash Pool + Custom Engraved Medals + RP Vouchers"
   },
   {
     id: "game-jam-social-night",
@@ -452,7 +452,7 @@ const DEFAULT_CAMPUS_EVENTS = [
       "Participants should have Git and Docker Desktop pre-installed on their laptops.",
       "Free student cloud credits will be distributed at check-in."
     ],
-    prizes: "Official Training Certificate + $100 Cloud Platform Credits"
+    prizes: "Official Training Certificate + ₱100 Cloud Platform Credits"
   },
   {
     id: "robotics-iot-expo",
@@ -508,7 +508,7 @@ const DEFAULT_CAMPUS_EVENTS = [
       "Standard 3v3 Soccar game mode on standard regulation arena maps.",
       "Controllers, keyboard, and cross-platform accounts are all eligible."
     ],
-    prizes: "$900 Prize Pool + Custom Esports Banners + Controller Bundles"
+    prizes: "₱900 Prize Pool + Custom Esports Banners + Controller Bundles"
   },
   {
     id: "tech-career-networking",
@@ -564,7 +564,7 @@ const DEFAULT_CAMPUS_EVENTS = [
       "Standard competitive 3-stock, 7-minute ruleset with hazard toggle off.",
       "Legal stage list: Battlefield, Final Destination, Smashville, Town & City, Small Battlefield."
     ],
-    prizes: "$500 Cash Prize + Golden Gamecube Controller + Campus Bragging Rights"
+    prizes: "₱500 Cash Prize + Golden Gamecube Controller + Campus Bragging Rights"
   }
 ];
 
@@ -604,8 +604,22 @@ function getEvents() {
         CAMPUS_EVENTS = inMemoryEvents;
         return cloneEventsList(seeded);
       }
-      const parsed = JSON.parse(stored);
+      let parsed = JSON.parse(stored);
       if (Array.isArray(parsed)) {
+        if (localStorage.getItem('nexus_events_peso_v1') !== '1') {
+          let updated = false;
+          parsed = parsed.map((ev) => {
+            if (ev && typeof ev.prizes === 'string' && /\$\d/.test(ev.prizes)) {
+              updated = true;
+              return { ...ev, prizes: ev.prizes.replace(/\$(\d)/g, '₱$1') };
+            }
+            return ev;
+          });
+          if (updated) {
+            localStorage.setItem(NEXUS_EVENTS_STORAGE_KEY, JSON.stringify(parsed));
+          }
+          localStorage.setItem('nexus_events_peso_v1', '1');
+        }
         inMemoryEvents = cloneEventsList(parsed);
         CAMPUS_EVENTS = inMemoryEvents;
         return parsed;

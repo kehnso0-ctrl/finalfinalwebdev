@@ -107,7 +107,7 @@ function initHomeFeaturedEvents() {
   grid.innerHTML = featured.map((ev) => {
     const fee = Number(ev.feePerPerson) || 0;
     const isFree = fee === 0;
-    const feeText = isFree ? 'FREE ENTRY' : `$${fee} / PERSON`;
+    const feeText = isFree ? 'FREE ENTRY' : `₱${fee} / PERSON`;
     const openSlots = Math.max(0, (Number(ev.slotsTotal) || 0) - (Number(ev.slotsBooked) || 0));
     const slotLabel = ev.category === 'seminars'
       ? `${openSlots} Seats Open`

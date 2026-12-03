@@ -212,7 +212,7 @@ function renderProfileMetricsAndTable(user) {
   if (kpiTotal) kpiTotal.textContent = String(allTickets.length);
   if (kpiConfirmed) kpiConfirmed.textContent = String(confirmedTickets.length);
   if (kpiSeats) kpiSeats.textContent = String(totalSeats);
-  if (kpiSpend) kpiSpend.textContent = `$${totalSpend.toFixed(2)}`;
+  if (kpiSpend) kpiSpend.textContent = `₱${totalSpend.toFixed(2)}`;
 
   const filtered = allTickets.filter((t) => {
     const matchesStatus = profileStatusFilter === 'all' || t.status === profileStatusFilter;
@@ -258,7 +258,7 @@ function renderProfileMetricsAndTable(user) {
     .map((ticket) => {
       const isCancelled = ticket.status === 'Cancelled';
       const paidVal = Number(ticket.totalPaid) || 0;
-      const paidStr = paidVal === 0 ? 'Free' : `$${paidVal.toFixed(2)}`;
+      const paidStr = paidVal === 0 ? 'Free' : `₱${paidVal.toFixed(2)}`;
       const passCount = Number(ticket.passesCount) || 1;
       const detailsHref = ticket.eventId
         ? `details.html?id=${encodeURIComponent(ticket.eventId)}`
@@ -333,7 +333,7 @@ function openProfilePassModal(user, ticket) {
 
   const isCancelled = ticket.status === 'Cancelled';
   const paidVal = Number(ticket.totalPaid) || 0;
-  const paidStr = paidVal === 0 ? '$0.00 (Free)' : `$${paidVal.toFixed(2)}`;
+  const paidStr = paidVal === 0 ? '₱0.00 (Free)' : `₱${paidVal.toFixed(2)}`;
   const addons = [];
   if (ticket.jerseyAddon) addons.push('Esports Jersey');
   if (ticket.certAddon) addons.push('Printed Certificate');

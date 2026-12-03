@@ -234,8 +234,20 @@
               </div>
 
               <div class="form-group">
-                <label for="editorDate" class="form-label">Event Date <span class="required">*</span></label>
-                <input type="text" id="editorDate" class="form-input" placeholder="e.g., February 14, 2027" required />
+                <label for="editorDateMonth" class="form-label">Event Date <span class="required">*</span></label>
+                <input type="hidden" id="editorDate" required />
+                <div class="admin-date-dropdowns" role="group" aria-label="Event date dropdown selectors">
+                  <select id="editorDateMonth" class="form-select" aria-label="Event month" required></select>
+                  <select id="editorDateDay" class="form-select" aria-label="Event day" required></select>
+                  <select id="editorDateYear" class="form-select" aria-label="Event year" required></select>
+                </div>
+                <div class="admin-date-end-row">
+                  <label for="editorDateEndDay" class="admin-date-end-label">Multi-day end day (optional)</label>
+                  <select id="editorDateEndDay" class="form-select admin-date-end-select" aria-label="Optional multi-day end day">
+                    <option value="">Single-day event</option>
+                  </select>
+                </div>
+                <p id="editorDatePreview" class="form-hint admin-date-preview"></p>
               </div>
 
               <div class="form-group">
@@ -257,7 +269,7 @@
             <!-- Numeric Capacity & Fee Row -->
             <div class="admin-num-grid">
               <div class="form-group">
-                <label for="editorFee" class="form-label">Fee / Person ($)</label>
+                <label for="editorFee" class="form-label">Fee / Person (₱)</label>
                 <input type="number" id="editorFee" class="form-input tabular-nums" min="0" step="1" value="10" required />
               </div>
               <div class="form-group">
@@ -278,11 +290,29 @@
               </div>
             </div>
 
-            <!-- Banner Image Picker -->
+            <!-- Banner Image Picker + File Upload -->
             <div class="form-group">
               <label class="form-label">Event Banner Visual</label>
               <div id="editorImagePresets" class="admin-image-presets"></div>
-              <input type="text" id="editorImageUrl" class="form-input" placeholder="/assets/images/event_valorant.jpg" style="margin-top: 0.6rem;" />
+              <div class="admin-image-upload-bar">
+                <input type="file" id="editorImageFileInput" accept="image/*" style="display: none;" />
+                <button type="button" id="editorUploadPhotoBtn" class="btn btn-outline btn-sm">
+                  Upload Photo File
+                </button>
+                <button type="button" id="editorResetPhotoBtn" class="btn btn-secondary btn-sm" style="display: none;">
+                  Clear Upload
+                </button>
+                <span id="editorPhotoStatus" class="admin-photo-status">Choose a preset above or upload a custom photo file (JPG, PNG, WebP).</span>
+              </div>
+              <div class="admin-image-preview-row">
+                <div class="admin-image-preview-wrap">
+                  <img id="editorImagePreview" class="admin-image-preview-img" src="/assets/images/event_valorant.jpg" alt="Event thumbnail preview" />
+                </div>
+                <div class="admin-image-url-wrap">
+                  <label for="editorImageUrl" class="form-label" style="font-size: 0.78rem; margin-bottom: 0.28rem;">Thumbnail Source / Image URL</label>
+                  <input type="text" id="editorImageUrl" class="form-input" placeholder="/assets/images/event_valorant.jpg" />
+                </div>
+              </div>
             </div>
 
             <!-- Descriptions & Prizes -->
@@ -299,7 +329,7 @@
 
               <div class="form-group admin-col-span-2">
                 <label for="editorPrizes" class="form-label">Prizes, Certifications & Awards</label>
-                <input type="text" id="editorPrizes" class="form-input" placeholder="e.g., $1,500 Prize Pool + Trophy + Gaming Peripherals" />
+                <input type="text" id="editorPrizes" class="form-input" placeholder="e.g., ₱1,500 Prize Pool + Trophy + Gaming Peripherals" />
               </div>
 
               <div class="form-group admin-col-span-2">

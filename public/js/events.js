@@ -149,7 +149,7 @@ function renderEvents(reset = false) {
 
 // Generate Individual Event Card Markup
 function createEventCardHTML(event) {
-  const feeText = event.feePerPerson === 0 ? 'FREE ENTRY' : `$${event.feePerPerson} / PERSON`;
+  const feeText = event.feePerPerson === 0 ? 'FREE ENTRY' : `₱${event.feePerPerson} / PERSON`;
   const isFree = event.feePerPerson === 0;
   const spotsLeft = event.slotsTotal - event.slotsBooked;
 

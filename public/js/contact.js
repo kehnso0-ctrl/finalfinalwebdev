@@ -44,7 +44,7 @@ function populateEventDropdown() {
   select.innerHTML = '<option value="">-- Choose a Campus Event to Register --</option>' +
     eventsList.map(e => `
       <option value="${esc(e.id)}" data-fee="${Number(e.feePerPerson) || 0}">
-        ${esc(e.title)} (${Number(e.feePerPerson) === 0 ? 'Free' : '$' + Number(e.feePerPerson) + '/person'})
+        ${esc(e.title)} (${Number(e.feePerPerson) === 0 ? 'Free' : '₱' + Number(e.feePerPerson) + '/person'})
       </option>
     `).join('');
 }
@@ -61,7 +61,7 @@ function initContactCalculations() {
 
     const selectedOption = eventSelect.options[eventSelect.selectedIndex];
     if (!selectedOption || !selectedOption.value) {
-      totalCostEl.textContent = '$0.00';
+      totalCostEl.textContent = '₱0.00';
       if (rateBreakdownEl) rateBreakdownEl.textContent = 'Select an event above to calculate total fee';
       return;
     }
@@ -70,9 +70,9 @@ function initContactCalculations() {
     const count = Math.max(1, parseInt(attendeeInput.value || '1', 10));
     const total = feePerPerson * count;
 
-    totalCostEl.textContent = `$${total.toFixed(2)}`;
+    totalCostEl.textContent = `₱${total.toFixed(2)}`;
     if (rateBreakdownEl) {
-      rateBreakdownEl.textContent = `${count} participant(s) × $${feePerPerson.toFixed(2)} per person`;
+      rateBreakdownEl.textContent = `${count} participant(s) × ₱${feePerPerson.toFixed(2)} per person`;
     }
   }
 
@@ -211,7 +211,7 @@ function initFormValidation() {
     
     // Reset calculations
     const totalCostEl = document.getElementById('contactTotalCost');
-    if (totalCostEl) totalCostEl.textContent = '$0.00';
+    if (totalCostEl) totalCostEl.textContent = '₱0.00';
   });
 }
 

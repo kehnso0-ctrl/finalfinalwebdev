@@ -214,7 +214,7 @@
     tbody.innerHTML = filtered
       .map((ev) => {
         const fee = Number(ev.feePerPerson) || 0;
-        const feeStr = fee === 0 ? 'FREE' : `$${fee.toFixed(0)}`;
+        const feeStr = fee === 0 ? 'FREE' : `₱${fee.toFixed(0)}`;
         const minTeam = Number(ev.teamSizeMin) || 1;
         const maxTeam = Number(ev.teamSizeMax) || minTeam;
         const squadStr = minTeam === maxTeam ? `${minTeam}` : `${minTeam}–${maxTeam}`;
@@ -285,10 +285,247 @@
     });
   }
 
+  const MONTH_NAMES = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December'
+  ];
+
+  function populateDateDropdownBase() {
+    const monthEl = document.getElementById('editorDateMonth');
+    const yearEl = document.getElementById('editorDateYear');
+    if (monthEl && monthEl.options.length === 0) {
+      monthEl.innerHTML = MONTH_NAMES.map((m) => `<option value="${m}">${m}</option>`).join('');
+    }
+    if (yearEl && yearEl.options.length === 0) {
+      const currentYear = new Date().getFullYear();
+      const startYear = Math.min(2026, currentYear);
+      const endYear = Math.max(2030, currentYear + 4);
+      const years = [];
+      for (let y = startYear; y <= endYear; y++) {
+        years.push(`<option value="${y}">${y}</option>`);
+      }
+      yearEl.innerHTML = years.join('');
+    }
+  }
+
+  function ensureYearOption(yearVal) {
+    const yearEl = document.getElementById('editorDateYear');
+    if (!yearEl || !yearVal) return;
+    const strYear = String(yearVal);
+    const exists = Array.from(yearEl.options).some((opt) => opt.value === strYear);
+    if (!exists) {
+      const opt = document.createElement('option');
+      opt.value = strYear;
+      opt.textContent = strYear;
+      yearEl.appendChild(opt);
+      const sorted = Array.from(yearEl.options).sort((a, b) => Number(a.value) - Number(b.value));
+      yearEl.innerHTML = '';
+      sorted.forEach((o) => yearEl.appendChild(o));
+    }
+  }
+
+  function getDaysInMonth(monthName, yearNum) {
+    const monthIdx = MONTH_NAMES.indexOf(monthName);
+    const validIdx = monthIdx >= 0 ? monthIdx : 0;
+    const validYear = Number(yearNum) || new Date().getFullYear();
+    return new Date(validYear, validIdx + 1, 0).getDate();
+  }
+
+  function populateDayOptions(desiredStartDay, desiredEndDay) {
+    const monthEl = document.getElementById('editorDateMonth');
+    const dayEl = document.getElementById('editorDateDay');
+    const yearEl = document.getElementById('editorDateYear');
+    const endDayEl = document.getElementById('editorDateEndDay');
+    if (!monthEl || !dayEl || !yearEl) return;
+
+    const maxDays = getDaysInMonth(monthEl.value, yearEl.value);
+    const prevDay = desiredStartDay !== undefined ? Number(desiredStartDay) : Number(dayEl.value) || 1;
+    const clampedDay = Math.min(Math.max(1, prevDay), maxDays);
+
+    let dayHtml = '';
+    for (let d = 1; d <= maxDays; d++) {
+      dayHtml += `<option value="${d}">${d}</option>`;
+    }
+    dayEl.innerHTML = dayHtml;
+    dayEl.value = String(clampedDay);
+
+    if (endDayEl) {
+      const prevEnd = desiredEndDay !== undefined ? String(desiredEndDay || '') : endDayEl.value;
+      let endHtml = '<option value="">Single-day event</option>';
+      for (let d = clampedDay + 1; d <= maxDays; d++) {
+        endHtml += `<option value="${d}">Through ${monthEl.value.slice(0, 3)} ${d}</option>`;
+      }
+      endDayEl.innerHTML = endHtml;
+      if (prevEnd && Number(prevEnd) > clampedDay && Number(prevEnd) <= maxDays) {
+        endDayEl.value = String(Number(prevEnd));
+      } else {
+        endDayEl.value = '';
+      }
+    }
+  }
+
+  function syncDateDropdownsToHidden() {
+    const monthEl = document.getElementById('editorDateMonth');
+    const dayEl = document.getElementById('editorDateDay');
+    const yearEl = document.getElementById('editorDateYear');
+    const endDayEl = document.getElementById('editorDateEndDay');
+    const hiddenEl = document.getElementById('editorDate');
+    const previewEl = document.getElementById('editorDatePreview');
+    if (!monthEl || !dayEl || !yearEl || !hiddenEl) return '';
+
+    const month = monthEl.value || MONTH_NAMES[0];
+    const day = dayEl.value || '1';
+    const year = yearEl.value || String(new Date().getFullYear());
+    const endDay = endDayEl && endDayEl.value ? endDayEl.value : '';
+
+    const formatted = endDay ? `${month} ${day}-${endDay}, ${year}` : `${month} ${day}, ${year}`;
+    hiddenEl.value = formatted;
+    if (previewEl) {
+      previewEl.textContent = `Formatted date: ${formatted}`;
+    }
+    return formatted;
+  }
+
+  function parseDateIntoDropdowns(dateStr) {
+    populateDateDropdownBase();
+    const monthEl = document.getElementById('editorDateMonth');
+    const yearEl = document.getElementById('editorDateYear');
+    if (!monthEl || !yearEl) return;
+
+    const fallbackDate = new Date(Date.now() + 14 * 86400000);
+    let monthName = MONTH_NAMES[fallbackDate.getMonth()];
+    let startDay = fallbackDate.getDate();
+    let endDay = '';
+    let yearVal = fallbackDate.getFullYear();
+
+    const trimmed = String(dateStr || '').trim();
+    if (trimmed) {
+      // Match "Month DD-DD, YYYY" or "Month DD, YYYY"
+      const textMatch = trimmed.match(/^([A-Za-z]+)\s+(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?,?\s*(\d{4})$/);
+      // Match "YYYY-MM-DD"
+      const isoMatch = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+
+      if (textMatch) {
+        const rawMonth = textMatch[1].toLowerCase();
+        const foundMonth = MONTH_NAMES.find((m) => m.toLowerCase().startsWith(rawMonth.slice(0, 3)));
+        if (foundMonth) monthName = foundMonth;
+        startDay = parseInt(textMatch[2], 10) || startDay;
+        if (textMatch[3]) endDay = parseInt(textMatch[3], 10) || '';
+        yearVal = parseInt(textMatch[4], 10) || yearVal;
+      } else if (isoMatch) {
+        yearVal = parseInt(isoMatch[1], 10) || yearVal;
+        const mIdx = (parseInt(isoMatch[2], 10) || 1) - 1;
+        monthName = MONTH_NAMES[Math.min(11, Math.max(0, mIdx))];
+        startDay = parseInt(isoMatch[3], 10) || startDay;
+      }
+    }
+
+    ensureYearOption(yearVal);
+    monthEl.value = monthName;
+    yearEl.value = String(yearVal);
+    populateDayOptions(startDay, endDay);
+    syncDateDropdownsToHidden();
+  }
+
+  function updateThumbnailPreview(src, statusText, isCustomUpload) {
+    const previewImg = document.getElementById('editorImagePreview');
+    const resetBtn = document.getElementById('editorResetPhotoBtn');
+    const statusEl = document.getElementById('editorPhotoStatus');
+    const container = document.getElementById('editorImagePresets');
+    const finalSrc = (src || '').trim() || '/assets/images/event_valorant.jpg';
+
+    if (previewImg) {
+      previewImg.onerror = function () {
+        this.onerror = null;
+        this.src = '/assets/images/hero_navy_esports_arena_1796009975609.jpg';
+      };
+      previewImg.src = finalSrc;
+    }
+
+    if (resetBtn) {
+      resetBtn.style.display = isCustomUpload ? 'inline-flex' : 'none';
+    }
+
+    if (statusEl && typeof statusText === 'string') {
+      statusEl.textContent = statusText;
+    }
+
+    if (container) {
+      container.querySelectorAll('.admin-preset-btn').forEach((btn) => {
+        btn.classList.toggle('is-selected', btn.getAttribute('data-preset-url') === finalSrc);
+      });
+    }
+  }
+
+  function readUploadedThumbnailFile(file) {
+    if (!file) return;
+    if (!file.type || !file.type.startsWith('image/')) {
+      if (typeof showToast === 'function') showToast('Please choose an image file (JPG, PNG, or WebP).', 'error');
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      if (typeof showToast === 'function') showToast('Please select an image smaller than 8 MB.', 'error');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function (loadEvt) {
+      const rawDataUrl = loadEvt.target && loadEvt.target.result;
+      if (!rawDataUrl) return;
+
+      const img = new Image();
+      img.onload = function () {
+        const maxWidth = 960;
+        const maxHeight = 600;
+        let width = img.naturalWidth || img.width || 800;
+        let height = img.naturalHeight || img.height || 450;
+
+        const scale = Math.min(1, maxWidth / width, maxHeight / height);
+        width = Math.max(1, Math.round(width * scale));
+        height = Math.max(1, Math.round(height * scale));
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        let finalDataUrl = rawDataUrl;
+
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          finalDataUrl = canvas.toDataURL('image/jpeg', 0.82);
+        }
+
+        const urlInput = document.getElementById('editorImageUrl');
+        if (urlInput) urlInput.value = finalDataUrl;
+        updateThumbnailPreview(finalDataUrl, `Uploaded file: ${file.name}`, true);
+        if (typeof showToast === 'function') showToast(`Thumbnail "${file.name}" ready.`, 'success');
+      };
+      img.onerror = function () {
+        if (typeof showToast === 'function') showToast('Could not read the selected image file.', 'error');
+      };
+      img.src = rawDataUrl;
+    };
+    reader.onerror = function () {
+      if (typeof showToast === 'function') showToast('Failed to load selected photo file.', 'error');
+    };
+    reader.readAsDataURL(file);
+  }
+
   // Image Presets & Schedule Timeline Builder inside Editor Modal
   function renderImagePresets(selectedUrl) {
     const container = document.getElementById('editorImagePresets');
     const urlInput = document.getElementById('editorImageUrl');
+    const fileInput = document.getElementById('editorImageFileInput');
     if (!container) return;
 
     const presets =
@@ -303,6 +540,16 @@
 
     const activeUrl = selectedUrl || presets[0].url;
     if (urlInput) urlInput.value = activeUrl;
+    if (fileInput) fileInput.value = '';
+
+    const isDataUpload = activeUrl.startsWith('data:image/');
+    updateThumbnailPreview(
+      activeUrl,
+      isDataUpload
+        ? 'Using uploaded custom event thumbnail.'
+        : 'Choose a preset above or upload a custom photo file (JPG, PNG, WebP).',
+      isDataUpload
+    );
 
     container.innerHTML = presets
       .map((p) => {
@@ -320,9 +567,8 @@
       btn.addEventListener('click', () => {
         const chosen = btn.getAttribute('data-preset-url');
         if (urlInput) urlInput.value = chosen;
-        container.querySelectorAll('.admin-preset-btn').forEach((b) => {
-          b.classList.toggle('is-selected', b === btn);
-        });
+        if (fileInput) fileInput.value = '';
+        updateThumbnailPreview(chosen, 'Selected campus preset visual.', false);
       });
     });
   }
@@ -384,7 +630,7 @@
       document.getElementById('editorTitle').value = existing.title || '';
       document.getElementById('editorCategory').value = existing.category || 'esports';
       document.getElementById('editorCategoryLabel').value = existing.categoryLabel || '';
-      document.getElementById('editorDate').value = existing.date || '';
+      parseDateIntoDropdowns(existing.date || '');
       document.getElementById('editorTime').value = existing.time || '';
       document.getElementById('editorVenue').value = existing.venue || '';
       document.getElementById('editorOrganizer').value = existing.organizer || '';
@@ -417,7 +663,7 @@
       document.getElementById('editorTitle').value = '';
       document.getElementById('editorCategory').value = 'esports';
       document.getElementById('editorCategoryLabel').value = 'Esports Tournament';
-      document.getElementById('editorDate').value = '';
+      parseDateIntoDropdowns('');
       document.getElementById('editorTime').value = '1:00 PM - 7:00 PM EST';
       document.getElementById('editorVenue').value = 'Main Campus Arena & Esports Complex';
       document.getElementById('editorOrganizer').value = user.role || 'University Student Organization';
@@ -428,7 +674,7 @@
       document.getElementById('editorSlotsBooked').value = '0';
       document.getElementById('editorShortDesc').value = '';
       document.getElementById('editorFullDesc').value = '';
-      document.getElementById('editorPrizes').value = '$1,000 Prize Pool + Organization Trophy';
+      document.getElementById('editorPrizes').value = '₱1,000 Prize Pool + Organization Trophy';
       document.getElementById('editorRules').value =
         'All participants must present a valid university student ID.\nCheck-in opens 30 minutes before the event starts.';
 
@@ -467,6 +713,16 @@
     const categorySelect = document.getElementById('editorCategory');
     const categoryLabelInput = document.getElementById('editorCategoryLabel');
     const addSchedBtn = document.getElementById('addScheduleRowBtn');
+    const monthEl = document.getElementById('editorDateMonth');
+    const dayEl = document.getElementById('editorDateDay');
+    const yearEl = document.getElementById('editorDateYear');
+    const endDayEl = document.getElementById('editorDateEndDay');
+    const uploadPhotoBtn = document.getElementById('editorUploadPhotoBtn');
+    const resetPhotoBtn = document.getElementById('editorResetPhotoBtn');
+    const imageFileInput = document.getElementById('editorImageFileInput');
+    const imageUrlInput = document.getElementById('editorImageUrl');
+
+    populateDateDropdownBase();
 
     if (closeBtn) closeBtn.addEventListener('click', closeEventEditor);
     if (cancelBtn) cancelBtn.addEventListener('click', closeEventEditor);
@@ -482,6 +738,61 @@
         closeEventEditor();
       }
     });
+
+    if (monthEl) {
+      monthEl.addEventListener('change', () => {
+        populateDayOptions();
+        syncDateDropdownsToHidden();
+      });
+    }
+    if (yearEl) {
+      yearEl.addEventListener('change', () => {
+        populateDayOptions();
+        syncDateDropdownsToHidden();
+      });
+    }
+    if (dayEl) {
+      dayEl.addEventListener('change', () => {
+        populateDayOptions(dayEl.value, endDayEl ? endDayEl.value : '');
+        syncDateDropdownsToHidden();
+      });
+    }
+    if (endDayEl) {
+      endDayEl.addEventListener('change', syncDateDropdownsToHidden);
+    }
+
+    if (uploadPhotoBtn && imageFileInput) {
+      uploadPhotoBtn.addEventListener('click', () => {
+        imageFileInput.click();
+      });
+      imageFileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) readUploadedThumbnailFile(file);
+      });
+    }
+
+    if (resetPhotoBtn && imageUrlInput) {
+      resetPhotoBtn.addEventListener('click', () => {
+        const defaultUrl = '/assets/images/event_valorant.jpg';
+        imageUrlInput.value = defaultUrl;
+        if (imageFileInput) imageFileInput.value = '';
+        updateThumbnailPreview(defaultUrl, 'Upload cleared. Using campus preset visual.', false);
+      });
+    }
+
+    if (imageUrlInput) {
+      imageUrlInput.addEventListener('input', () => {
+        const val = imageUrlInput.value.trim();
+        const isData = val.startsWith('data:image/');
+        updateThumbnailPreview(
+          val,
+          isData
+            ? 'Using uploaded custom event thumbnail.'
+            : 'Choose a preset above or upload a custom photo file (JPG, PNG, WebP).',
+          isData
+        );
+      });
+    }
 
     if (categorySelect && categoryLabelInput) {
       categorySelect.addEventListener('change', () => {
@@ -524,6 +835,8 @@
     const errorBox = document.getElementById('editorFormError');
     const errorText = document.getElementById('editorFormErrorText');
     if (errorBox) errorBox.style.display = 'none';
+
+    syncDateDropdownsToHidden();
 
     const editId = document.getElementById('editorEventId').value.trim();
     const title = document.getElementById('editorTitle').value.trim();
