@@ -155,10 +155,10 @@ function initQuickDemoAccounts() {
       const type = btn.getAttribute('data-demo-user');
       let label = 'Sample credentials';
 
-      if (type === 'normal' || type === 'alex') {
-        if (idInput) idInput.value = 'alex@campus.edu';
+      if (type === 'normal' || type === 'gattouz' || type === 'alex') {
+        if (idInput) idInput.value = 'gattouz@campus.edu';
         if (passInput) passInput.value = 'Password123!';
-        label = 'Normal User credentials (Alex Rivera)';
+        label = 'Normal User credentials (Gattouz Dela Cruz)';
       } else if (type === 'admin') {
         if (idInput) idInput.value = 'admin@campus.edu';
         if (passInput) passInput.value = 'Officer2026!';
@@ -400,7 +400,7 @@ function initForgotPasswordForm() {
     } else {
       // Informative feedback
       if (errorAlert) {
-        document.getElementById('forgotErrorMessage').textContent = `No campus account found matching '${email}'. Try one of our sample accounts like 'alex@campus.edu' or 'sarah@univ.edu'.`;
+        document.getElementById('forgotErrorMessage').textContent = `No campus account found matching '${email}'. Try one of our sample accounts like 'gattouz@campus.edu' or 'admin@campus.edu'.`;
         errorAlert.style.display = 'flex';
       }
       showToast('Account not found with this email.', 'error');

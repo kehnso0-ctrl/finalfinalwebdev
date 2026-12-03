@@ -6,9 +6,9 @@
 // Predefined Sample Accounts for Credential Simulation & Evaluation
 const DEFAULT_SAMPLE_ACCOUNTS = [
   {
-    fullName: "Alex Rivera",
-    username: "alex_esports",
-    email: "alex@campus.edu",
+    fullName: "Gattouz Dela Cruz",
+    username: "gattouz_esports",
+    email: "gattouz@campus.edu",
     password: "Password123!",
     role: "Campus Student Member",
     studentId: "CS-2024-8821",
@@ -120,7 +120,7 @@ function getRegisteredUsers() {
       let parsed = JSON.parse(stored);
       if (!Array.isArray(parsed)) parsed = [];
 
-      // Ensure officer admin accounts are seeded once for pre-existing browsers
+      // Ensure officer admin accounts and updated Gattouz Dela Cruz sample user are synced once
       if (localStorage.getItem('nexus_accounts_v2_seeded') !== '1') {
         DEFAULT_SAMPLE_ACCOUNTS.forEach(defAcc => {
           const existingIdx = parsed.findIndex(
@@ -134,6 +134,34 @@ function getRegisteredUsers() {
         });
         localStorage.setItem('nexus_registered_users', JSON.stringify(parsed));
         localStorage.setItem('nexus_accounts_v2_seeded', '1');
+      }
+
+      if (localStorage.getItem('nexus_accounts_v3_gattouz') !== '1') {
+        const gattouzAcc = DEFAULT_SAMPLE_ACCOUNTS[0];
+        const legacyIdx = parsed.findIndex(
+          u => (u.email || '').toLowerCase() === 'alex@campus.edu' || (u.username || '').toLowerCase() === 'alex_esports'
+        );
+        const alreadyHasGattouz = parsed.some(
+          u => (u.email || '').toLowerCase() === gattouzAcc.email.toLowerCase()
+        );
+        if (legacyIdx !== -1 && !alreadyHasGattouz) {
+          parsed[legacyIdx] = { ...parsed[legacyIdx], ...gattouzAcc };
+        } else if (!alreadyHasGattouz) {
+          parsed.unshift({ ...gattouzAcc });
+        }
+        localStorage.setItem('nexus_registered_users', JSON.stringify(parsed));
+
+        try {
+          const rawSession = localStorage.getItem('nexus_current_user');
+          if (rawSession) {
+            const sessionObj = JSON.parse(rawSession);
+            if (sessionObj && ((sessionObj.email || '').toLowerCase() === 'alex@campus.edu' || (sessionObj.username || '').toLowerCase() === 'alex_esports')) {
+              localStorage.setItem('nexus_current_user', JSON.stringify({ ...sessionObj, ...gattouzAcc }));
+            }
+          }
+        } catch (err) {}
+
+        localStorage.setItem('nexus_accounts_v3_gattouz', '1');
       }
 
       return parsed;
@@ -719,9 +747,9 @@ const NEXUS_TICKETS_SEEDED_KEY = 'nexus_tickets_v1_seeded';
 
 const DEFAULT_SAMPLE_TICKETS = [
   {
-    ownerKey: 'alex@campus.edu',
-    ownerName: 'Alex Rivera',
-    ownerEmail: 'alex@campus.edu',
+    ownerKey: 'gattouz@campus.edu',
+    ownerName: 'Gattouz Dela Cruz',
+    ownerEmail: 'gattouz@campus.edu',
     bookingCode: 'NX-482910',
     eventId: 'valorant-collegiate-championship',
     eventTitle: 'Valorant Collegiate Championship 2026',
@@ -741,9 +769,9 @@ const DEFAULT_SAMPLE_TICKETS = [
     reservedAt: '2026-10-18T14:22:00.000Z'
   },
   {
-    ownerKey: 'alex@campus.edu',
-    ownerName: 'Alex Rivera',
-    ownerEmail: 'alex@campus.edu',
+    ownerKey: 'gattouz@campus.edu',
+    ownerName: 'Gattouz Dela Cruz',
+    ownerEmail: 'gattouz@campus.edu',
     bookingCode: 'REG-319402',
     eventId: 'campus-hackathon-2026',
     eventTitle: 'Campus CodeSprint Hackathon 2026',
@@ -863,6 +891,29 @@ function getAllTicketRecords() {
         });
         localStorage.setItem(NEXUS_TICKETS_STORAGE_KEY, JSON.stringify(parsed));
         localStorage.setItem(NEXUS_TICKETS_SEEDED_KEY, '1');
+      }
+
+      if (localStorage.getItem('nexus_tickets_v2_gattouz') !== '1') {
+        let changed = false;
+        parsed = parsed.map((t) => {
+          if (
+            String(t.ownerKey || '').toLowerCase() === 'alex@campus.edu' ||
+            String(t.ownerEmail || '').toLowerCase() === 'alex@campus.edu'
+          ) {
+            changed = true;
+            return {
+              ...t,
+              ownerKey: 'gattouz@campus.edu',
+              ownerName: 'Gattouz Dela Cruz',
+              ownerEmail: 'gattouz@campus.edu'
+            };
+          }
+          return t;
+        });
+        if (changed) {
+          localStorage.setItem(NEXUS_TICKETS_STORAGE_KEY, JSON.stringify(parsed));
+        }
+        localStorage.setItem('nexus_tickets_v2_gattouz', '1');
       }
 
       inMemoryTicketHistory = cloneTicketList(parsed);

@@ -78,7 +78,7 @@ Use any of the following pre-configured credentials on the **Login Page** or cli
 
 | Full Name | Role / Title | Email Address | Username | Password |
 | :--- | :--- | :--- | :--- | :--- |
-| **Alex Rivera** | Esports Varsity Captain | `alex@campus.edu` | `alex_esports` | `Password123!` |
+| **Gattouz Dela Cruz** | Campus Student Member | `gattouz@campus.edu` | `gattouz_esports` | `Password123!` |
 | **Sarah Chen** | ACM Chapter President | `sarah@univ.edu` | `sarah_tech` | `TechLead2026` |
 | **Demo Guest** | Student Guild Member | `guest@campus.edu` | `guest_user` | `GuestPassword` |
 
